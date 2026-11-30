@@ -320,11 +320,12 @@ function followArticleLink(event: MouseEvent) {
               >{{ studyMaterial }}</a
             >
           </p>
-          <div :class="{ 'article-with-biography': articleContent.biography }">
+          <div v-if="articleContent.biography" class="article-with-biography">
             <div class="wiki-content" @click="followArticleLink" v-html="articleContent.html" />
-            <aside v-if="articleContent.biography" class="article-biography wiki-content border p-2"
+            <aside class="article-biography wiki-content border p-2"
               aria-label="Biografia" @click="followArticleLink" v-html="articleContent.biography" />
           </div>
+          <div v-else class="wiki-content" @click="followArticleLink" v-html="articleContent.html" />
           <section
             v-if="page.category_members?.length"
             class="category-members"
