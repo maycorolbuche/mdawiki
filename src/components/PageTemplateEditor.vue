@@ -130,7 +130,7 @@ function addPosition(item: PageTemplate) {
               :min="key === 'year' ? 1000 : 1" :max="key === 'year' ? 9999 : 999"
               class="form-control form-control-sm"
               @input="setNumber(item, key, $event)" />
-            <input v-else v-model="item.meta[key]" class="form-control form-control-sm" maxlength="1000" :required="key === 'icon'" />
+            <input v-else v-model="item.meta[key]" class="form-control form-control-sm" maxlength="1000" />
           </label>
         </template>
         <label v-if="item.template === 'pathfinder_honor'" class="form-check">
