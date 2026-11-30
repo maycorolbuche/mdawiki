@@ -318,7 +318,11 @@ test("the editor saves one card of each template type and repeatable positions",
   await expect(person.getByLabel("Nome", { exact: true })).toHaveCount(0);
   await expect(person.getByRole("button", { name: "Adicionar feito" })).toHaveCount(0);
   await expect(person.getByLabel("Nascimento", { exact: true })).toHaveAttribute("type", "number");
-  await person.getByLabel("Formato de Nascimento", { exact: true }).selectOption("date");
+  const birthFormat = person.getByRole("group", { name: "Formato de Nascimento" });
+  await birthFormat.getByRole("button", { name: "Mês/Ano", exact: true }).click();
+  await expect(person.getByLabel("Nascimento", { exact: true })).toHaveAttribute("type", "month");
+  await birthFormat.getByRole("button", { name: "Data", exact: true }).click();
+  await expect(birthFormat.getByRole("button", { name: "Data", exact: true })).toHaveAttribute("aria-pressed", "true");
   await person.getByLabel("Nascimento", { exact: true }).fill("1827-11-26");
   await person.getByRole("button", { name: "Adicionar cargo" }).click();
   await person.getByRole("button", { name: "Adicionar cargo" }).click();
