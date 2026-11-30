@@ -24,9 +24,27 @@ const pathfinderAreas = {
   AD: "ADRA",
 };
 
+const originInstitutions = [
+  "Associação Geral",
+  "Divisão Centro-Leste Africana",
+  "Divisão Centro-Oeste Africana",
+  "Divisão Euro-Africana",
+  "Divisão Euro-Asiática",
+  "Divisão Interamericana",
+  "Divisão Intereuropeia",
+  "Divisão Norte-Americana",
+  "Divisão Sul do Pacífico",
+  "Divisão Sul-Africana - Oceano Índico",
+  "Divisão Sul-Americana",
+  "Divisão Sul-Asiática",
+  "Divisão Trans-Européia",
+  "Divisão Ásia Pacífico Norte",
+  "Divisão Ásia Pacífico Sul",
+];
+
 function add() {
   if (!selection.value || !options.value.includes(selection.value)) return;
-  templates.value.push({ template: selection.value, meta: selection.value === "pathfinder_honor" ? { area_code: "", level: "", year: new Date().getFullYear() } : {} });
+  templates.value.push({ template: selection.value, meta: selection.value === "pathfinder_honor" ? { area_code: "", level: "", origin_institution: "", year: new Date().getFullYear() } : {} });
   selection.value = "";
 }
 function setNumber(item: PageTemplate, key: "code" | "year", event: Event) {
@@ -87,6 +105,14 @@ function addPosition(item: PageTemplate) {
               v-model="item.meta.area_code" class="form-select form-select-sm">
               <option disabled value="">Selecione a área</option>
               <option v-for="(label, area) in pathfinderAreas" :key="area" :value="area">{{ label }}</option>
+            </select>
+            <select v-else-if="item.template === 'pathfinder_honor' && key === 'origin_institution'"
+              v-model="item.meta.origin_institution" class="form-select form-select-sm">
+              <option value="">Não informada</option>
+              <option v-if="typeof item.meta.origin_institution === 'string' && item.meta.origin_institution
+                && !originInstitutions.includes(item.meta.origin_institution)"
+                :value="item.meta.origin_institution" disabled>{{ item.meta.origin_institution }}</option>
+              <option v-for="institution in originInstitutions" :key="institution" :value="institution">{{ institution }}</option>
             </select>
             <select v-else-if="item.template === 'pathfinder_honor' && key === 'level'"
               v-model="item.meta.level" class="form-select form-select-sm">
