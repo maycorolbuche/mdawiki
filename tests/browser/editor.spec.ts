@@ -326,6 +326,8 @@ test("the editor saves one card of each template type and repeatable positions",
     has: page.getByRole("button", { name: "Remover Especialidade de Aventureiros" }),
   });
   await adventurer.getByLabel("Área").selectOption({ label: "Artes Manuais" });
+  await expect(adventurer.getByLabel("Esquema de cores")).toHaveCount(0);
+  await adventurer.getByLabel("Ícone (nome da imagem)").fill("Sample");
   await adventurer.getByLabel("Código").fill("005");
   await expect(adventurer.getByLabel("Código")).toHaveValue("5");
   await selector.selectOption("pathfinder_honor");
@@ -341,6 +343,7 @@ test("the editor saves one card of each template type and repeatable positions",
   await pathfinder.getByLabel("Código").fill("005");
   await expect(pathfinder.getByLabel("Código")).toHaveValue("5");
   await pathfinder.getByLabel("Mestrado").check();
+  await expect(pathfinder.getByLabel("Nível")).toHaveCount(0);
   const origin = pathfinder.getByLabel("Instituição de origem");
   await expect(origin.locator("option")).toHaveText([
     "Não informada",
@@ -367,6 +370,7 @@ test("the editor saves one card of each template type and repeatable positions",
   await origin.selectOption("Divisão Sul do Pacífico");
   await pathfinder.getByLabel("Área").selectOption("AA");
   await pathfinder.getByLabel("Nível").selectOption("3");
+  await pathfinder.getByLabel("Ícone (nome da imagem)").fill("Sample");
   await pathfinder.getByLabel("Código").fill("5");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page).toHaveURL(/\/Teste\/$/);
