@@ -12,10 +12,11 @@ export type Position = {
   predecessor: string;
   successor: string;
 };
-export type TemplateMeta = Record<string, string | boolean | string[] | Position[] | undefined> & {
+export type TemplateMeta = Record<string, string | number | boolean | string[] | Position[] | undefined> & {
   achievements?: string[];
   positions?: Position[];
   is_obsolete?: boolean;
+  master?: boolean;
 };
 export type PageTemplate = { template: TemplateType; meta: TemplateMeta };
 
@@ -48,6 +49,7 @@ export function describeTemplate(item: PageTemplate): string {
   const details = Object.entries(fields)
     .filter(([key]) => meta[key])
     .map(([key, label]) => `${label}: ${meta[key]}`);
+  if (meta.master) details.push("Mestrado");
   if (meta.is_obsolete) details.push("Especialidade obsoleta");
   for (const achievement of meta.achievements ?? []) {
     if (achievement) details.push(`Feito: ${achievement}`);
