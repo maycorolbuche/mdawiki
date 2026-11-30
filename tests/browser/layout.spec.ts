@@ -72,17 +72,21 @@ test('mobile menu opens, expands groups and closes after SPA navigation without 
   await page.screenshot({ path: 'test-results/legacy-mobile.png', fullPage: true })
 })
 
-test('biography appears in the sidebar even without related pages', async ({ page }) => {
+test('biography appears beside the text inside the article', async ({ page }) => {
   await page.setViewportSize({ width: 1535, height: 900 })
   await page.route('http://127.0.0.1:8080/**', route => route.fulfill({ headers, json: { data: {
-    ...article, categories: [], mentions: [], related_pages: [], missing_links: [], image_usage: [],
+    ...article, categories: [], mentions: [{ id: 'mention', slug: 'Mencao', title: 'Menção de teste' }], related_pages: [], missing_links: [], image_usage: [],
     html: '<div class="biography"><h4>Pessoa de teste</h4><p><strong>Nascimento:</strong> 2000</p></div><p>Corpo do artigo</p>',
   } } }))
   await page.goto(path)
-  const sidebar = page.locator('.page-relations')
-  await expect(sidebar.getByRole('heading', { name: 'Pessoa de teste' })).toBeVisible()
-  await expect(sidebar.getByText('Nascimento:')).toBeVisible()
-  await expect(page.locator('.article-card')).toContainText('Corpo do artigo')
-  await expect(page.locator('.article-card .biography')).toHaveCount(0)
-  await expect(page.locator('.article-layout')).toHaveClass(/has-relations/)
+  const body = page.locator('.article-body')
+  const biography = body.getByRole('complementary', { name: 'Biografia' })
+  await expect(biography.getByRole('heading', { name: 'Pessoa de teste' })).toBeVisible()
+  await expect(biography.getByText('Nascimento:')).toBeVisible()
+  await expect(body).toContainText('Corpo do artigo')
+  await expect(page.locator('.page-relations')).toContainText('Menção de teste')
+  await expect(page.locator('.page-relations .biography')).toHaveCount(0)
+  await expect.poll(() => biography.evaluate(element =>
+    element.getBoundingClientRect().left >= element.previousElementSibling!.getBoundingClientRect().right,
+  )).toBe(true)
 })
