@@ -11,9 +11,11 @@ const selection = ref<TemplateType | "">("");
 const options = computed(() => (Object.keys(templateLabels) as TemplateType[])
   .filter(type => !templates.value.some(item => item.template === type)));
 
+const pathfinderAreas = ["HM", "CS", "EN", "AR", "AP", "HD", "AM", "AM-EB", "AA", "AD"];
+
 function add() {
   if (!selection.value || !options.value.includes(selection.value)) return;
-  templates.value.push({ template: selection.value, meta: {} });
+  templates.value.push({ template: selection.value, meta: selection.value === "pathfinder_honor" ? { area_code: "", level: "", year: String(new Date().getFullYear()) } : {} });
   selection.value = "";
 }
 function addPosition(item: PageTemplate) {
@@ -60,11 +62,24 @@ function addPosition(item: PageTemplate) {
       </template>
       <template v-else>
         <template v-for="(label, key) in honorFields" :key="key">
-          <label v-if="item.template === 'pathfinder_honor' || !['level', 'year', 'origin_institution'].includes(key)"
+          <label v-if="item.template === 'pathfinder_honor' ? key !== 'color_scheme' : !['level', 'year', 'origin_institution'].includes(key)"
             class="form-label d-block">
             {{ label }}
-            <input v-model="item.meta[key]" class="form-control form-control-sm" maxlength="1000"
-              :inputmode="key === 'year' || key === 'level' ? 'numeric' : undefined" />
+            <select v-if="item.template === 'pathfinder_honor' && key === 'area_code'"
+              v-model="item.meta.area_code" class="form-select form-select-sm">
+              <option disabled value="">Selecione a área</option>
+              <option v-for="area in pathfinderAreas" :key="area" :value="area">{{ area }}</option>
+            </select>
+            <select v-else-if="item.template === 'pathfinder_honor' && key === 'level'"
+              v-model="item.meta.level" class="form-select form-select-sm">
+              <option disabled value="">Selecione o nível</option>
+              <option v-for="level in ['1', '2', '3']" :key="level" :value="level">{{ level }}</option>
+            </select>
+            <input v-else-if="item.template === 'pathfinder_honor' && (key === 'code' || key === 'year')"
+              :value="item.meta[key]" inputmode="numeric" :maxlength="key === 'year' ? 4 : 1000"
+              class="form-control form-control-sm"
+              @input="item.meta[key] = ($event.target as HTMLInputElement).value = ($event.target as HTMLInputElement).value.replace(/[^0-9]/g, '')" />
+            <input v-else v-model="item.meta[key]" class="form-control form-control-sm" maxlength="1000" />
           </label>
         </template>
         <label class="form-check">
