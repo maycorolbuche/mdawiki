@@ -11,12 +11,30 @@ const selection = ref<TemplateType | "">("");
 const options = computed(() => (Object.keys(templateLabels) as TemplateType[])
   .filter(type => !templates.value.some(item => item.template === type)));
 
-const pathfinderAreas = ["HM", "CS", "EN", "AR", "AP", "HD", "AM", "AM-EB", "AA", "AD"];
+const pathfinderAreas = {
+  HM: "Artes e Habilidades Manuais",
+  CS: "Ciência e Saúde",
+  EN: "Estudo da Natureza",
+  AR: "Atividades Recreativas",
+  AP: "Atividades Profissionais",
+  HD: "Habilidades Domésticas",
+  AM: "Atividades Missionárias e Comunitárias",
+  "AM-EB": "Ensinos Bíblicos (28 crenças)",
+  AA: "Atividades Agrícolas e Afins",
+  AD: "ADRA",
+};
 
 function add() {
   if (!selection.value || !options.value.includes(selection.value)) return;
-  templates.value.push({ template: selection.value, meta: selection.value === "pathfinder_honor" ? { area_code: "", level: "", year: String(new Date().getFullYear()) } : {} });
+  templates.value.push({ template: selection.value, meta: selection.value === "pathfinder_honor" ? { area_code: "", level: "", year: new Date().getFullYear() } : {} });
   selection.value = "";
+}
+function setNumber(item: PageTemplate, key: "code" | "year", event: Event) {
+  const input = event.target as HTMLInputElement;
+  item.meta[key] = input.value === "" ? "" : input.valueAsNumber;
+  if (input.value !== "" && Number.isFinite(input.valueAsNumber)) {
+    input.value = String(input.valueAsNumber);
+  }
 }
 function addPosition(item: PageTemplate) {
   const position: Position = { title: "", start_date: "", end_date: "", predecessor: "", successor: "" };
@@ -68,7 +86,7 @@ function addPosition(item: PageTemplate) {
             <select v-if="item.template === 'pathfinder_honor' && key === 'area_code'"
               v-model="item.meta.area_code" class="form-select form-select-sm">
               <option disabled value="">Selecione a área</option>
-              <option v-for="area in pathfinderAreas" :key="area" :value="area">{{ area }}</option>
+              <option v-for="(label, area) in pathfinderAreas" :key="area" :value="area">{{ label }}</option>
             </select>
             <select v-else-if="item.template === 'pathfinder_honor' && key === 'level'"
               v-model="item.meta.level" class="form-select form-select-sm">
@@ -76,12 +94,17 @@ function addPosition(item: PageTemplate) {
               <option v-for="level in ['1', '2', '3']" :key="level" :value="level">{{ level }}</option>
             </select>
             <input v-else-if="item.template === 'pathfinder_honor' && (key === 'code' || key === 'year')"
-              :value="item.meta[key]" inputmode="numeric" :maxlength="key === 'year' ? 4 : 1000"
+              :value="item.meta[key]" type="number" inputmode="numeric" step="1"
+              :min="key === 'year' ? 1000 : 1" :max="key === 'year' ? 9999 : 999"
               class="form-control form-control-sm"
-              @input="item.meta[key] = ($event.target as HTMLInputElement).value = ($event.target as HTMLInputElement).value.replace(/[^0-9]/g, '')" />
+              @input="setNumber(item, key, $event)" />
             <input v-else v-model="item.meta[key]" class="form-control form-control-sm" maxlength="1000" />
           </label>
         </template>
+        <label v-if="item.template === 'pathfinder_honor'" class="form-check">
+          <input v-model="item.meta.master" type="checkbox" class="form-check-input" />
+          Mestrado
+        </label>
         <label class="form-check">
           <input v-model="item.meta.is_obsolete" type="checkbox" class="form-check-input" />
           Especialidade obsoleta
