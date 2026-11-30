@@ -322,6 +322,9 @@ test("the editor saves one card of each template type and repeatable positions",
   await selector.selectOption("adventurer_honor");
   await add.click();
   await page.getByLabel("Especialidade obsoleta").check();
+  await page.getByLabel("Área").selectOption({ label: "Artes Manuais" });
+  await page.getByLabel("Código").fill("005");
+  await expect(page.getByLabel("Código")).toHaveValue("5");
   await selector.selectOption("pathfinder_honor");
   await add.click();
   const pathfinder = page.locator(".relation-panel").filter({
@@ -366,7 +369,7 @@ test("the editor saves one card of each template type and repeatable positions",
   await expect(page).toHaveURL(/\/Teste\/$/);
   expect(writes.find(write => write.path.endsWith("/pages/Teste"))?.body.templates).toMatchObject([
     { template: "person", meta: { positions: [{ title: "Cargo A" }, { title: "Cargo B" }] } },
-    { template: "adventurer_honor", meta: { is_obsolete: true } },
+    { template: "adventurer_honor", meta: { is_obsolete: true, area_code: "AM", code: 5 } },
     { template: "pathfinder_honor", meta: { origin_institution: "Divisão Sul do Pacífico" } },
   ]);
 });
