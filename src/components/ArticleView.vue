@@ -50,13 +50,13 @@ const studyMaterial = computed(() => {
 const hasRelations = computed(
   () =>
     page.value &&
-    (Boolean(articleContent.value.biography) || [
+    [
       page.value.categories,
       page.value.mentions,
       page.value.related_pages,
       page.value.missing_links,
       page.value.image_usage,
-    ].some((links) => links?.length)),
+    ].some((links) => links?.length),
 );
 const reserved = computed(() => Array.from(slug.value).length === 1);
 const articlePath = computed(() => `/${encodeURIComponent(page.value?.slug || slug.value)}/`);
@@ -320,7 +320,11 @@ function followArticleLink(event: MouseEvent) {
               >{{ studyMaterial }}</a
             >
           </p>
-          <div class="wiki-content" @click="followArticleLink" v-html="articleContent.html" />
+          <div :class="{ 'article-with-biography': articleContent.biography }">
+            <div class="wiki-content" @click="followArticleLink" v-html="articleContent.html" />
+            <aside v-if="articleContent.biography" class="article-biography wiki-content border p-2"
+              aria-label="Biografia" @click="followArticleLink" v-html="articleContent.biography" />
+          </div>
           <section
             v-if="page.category_members?.length"
             class="category-members"
@@ -352,16 +356,27 @@ function followArticleLink(event: MouseEvent) {
         <p v-else-if="!failed" role="status">Carregando artigo…</p>
       </div>
     </article>
-    <PageRelations v-if="page" :page="page">
-      <section v-if="articleContent.biography" class="relation-panel relation-cyan">
-        <h2>Biografia</h2>
-        <div class="wiki-content p-3" @click="followArticleLink" v-html="articleContent.biography" />
-      </section>
-    </PageRelations>
+    <PageRelations v-if="page" :page="page" />
   </div>
 </template>
 
 <style scoped>
+.article-biography {
+  min-width: 0;
+  margin-top: 1rem;
+}
+@media (min-width: 768px) {
+  .article-with-biography {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(45%, 18rem));
+    align-items: start;
+    gap: 1rem;
+  }
+  .article-biography {
+    margin-top: 0;
+  }
+}
+
 .article-card h1.has-study-material {
   border-bottom: 0;
   padding-bottom: 0;
