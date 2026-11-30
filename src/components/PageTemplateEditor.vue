@@ -108,8 +108,8 @@ function addPosition(item: PageTemplate) {
             class="form-label d-block">
             {{ label }}
             <select v-if="key === 'area_code'"
-              v-model="item.meta.area_code" class="form-select form-select-sm" required>
-              <option disabled value="">Selecione a área</option>
+              :value="item.meta.area_code ?? ''" @change="item.meta.area_code = ($event.target as HTMLSelectElement).value" class="form-select form-select-sm">
+              <option value="">Sem área</option>
               <option v-for="(label, area) in (item.template === 'pathfinder_honor' ? pathfinderAreas : adventurerAreas)" :key="area" :value="area">{{ label }}</option>
             </select>
             <select v-else-if="item.template === 'pathfinder_honor' && key === 'origin_institution'"
