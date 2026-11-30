@@ -27,7 +27,6 @@ export const honorFields = {
   level: "Nível",
   year: "Ano",
   origin_institution: "Instituição de origem",
-  color_scheme: "Esquema de cores",
 };
 export const personFields = {
   display_name: "Nome",
