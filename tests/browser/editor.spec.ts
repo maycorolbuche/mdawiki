@@ -322,9 +322,9 @@ test("the editor saves one card of each template type and repeatable positions",
   await selector.selectOption("adventurer_honor");
   await add.click();
   await page.getByLabel("Especialidade obsoleta").check();
-  await page.getByLabel("Área").selectOption({ label: "Artes Manuais" });
-  await page.getByLabel("Código").fill("005");
-  await expect(page.getByLabel("Código")).toHaveValue("5");
+  await page.getByLabel("Área", { exact: true }).selectOption({ label: "Artes Manuais" });
+  await page.getByLabel("Código", { exact: true }).fill("005");
+  await expect(page.getByLabel("Código", { exact: true })).toHaveValue("5");
   await selector.selectOption("pathfinder_honor");
   await add.click();
   const pathfinder = page.locator(".relation-panel").filter({
