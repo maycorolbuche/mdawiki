@@ -91,6 +91,10 @@ DOMPurify.addHook('afterSanitizeAttributes', node => {
 })
 
 export function cleanArticle(html: string, topicsExpanded = false): string {
+  return cleanArticleParts(html, topicsExpanded).html
+}
+
+export function cleanArticleParts(html: string, topicsExpanded = false, separateBiography = false) {
   const body = DOMPurify.sanitize(html, {
     ALLOWED_TAGS: tags,
     ALLOWED_ATTR: [...new Set([...globalAttributes, ...Object.values(attributes).flat()])],
@@ -98,10 +102,14 @@ export function cleanArticle(html: string, topicsExpanded = false): string {
     ALLOW_ARIA_ATTR: false,
     RETURN_DOM: true,
   }) as HTMLElement
+  // Legacy biography blocks already float at their original position.
+  const biographies = separateBiography ? [...body.querySelectorAll('div.biography:not(.br-a)')] : []
+  const biography = biographies.map(card => card.outerHTML).join('')
+  biographies.forEach(card => card.remove())
   const previous = body.querySelector('#indice_conteudo')?.closest('.panel')
   const headings = [...body.querySelectorAll('h2, h3, h4, h5, h6')].filter(heading => !previous?.contains(heading))
-  if (headings.length < 2 && !previous) return body.innerHTML
-  if (!headings.length) { previous?.remove(); return body.innerHTML }
+  if (headings.length < 2 && !previous) return { html: body.innerHTML, biography }
+  if (!headings.length) { previous?.remove(); return { html: body.innerHTML, biography } }
 
   // Legacy links relied on removed javascript:/onclick handlers. Rebuild them
   // from the actual headings, using native fragment links and valid nested lists.
@@ -155,7 +163,7 @@ export function cleanArticle(html: string, topicsExpanded = false): string {
   panel.append(heading, content)
   if (previous) previous.replaceWith(panel)
   else body.prepend(panel)
-  return body.innerHTML
+  return { html: body.innerHTML, biography }
 }
 
 
