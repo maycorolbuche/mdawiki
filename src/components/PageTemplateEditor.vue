@@ -11,6 +11,14 @@ const selection = ref<TemplateType | "">("");
 const options = computed(() => (Object.keys(templateLabels) as TemplateType[])
   .filter(type => !templates.value.some(item => item.template === type)));
 
+const adventurerAreas = {
+  AM: "Artes Manuais",
+  AE: "Atividades Espirituais",
+  AR: "Atividades Recreativas",
+  EN: "Estudos da Natureza",
+  HD: "Habilidades Domésticas",
+};
+
 const pathfinderAreas = {
   HM: "Artes e Habilidades Manuais",
   CS: "Ciência e Saúde",
@@ -101,10 +109,10 @@ function addPosition(item: PageTemplate) {
           <label v-if="item.template === 'pathfinder_honor' ? key !== 'color_scheme' : !['level', 'year', 'origin_institution'].includes(key)"
             class="form-label d-block">
             {{ label }}
-            <select v-if="item.template === 'pathfinder_honor' && key === 'area_code'"
+            <select v-if="key === 'area_code'"
               v-model="item.meta.area_code" class="form-select form-select-sm">
               <option disabled value="">Selecione a área</option>
-              <option v-for="(label, area) in pathfinderAreas" :key="area" :value="area">{{ label }}</option>
+              <option v-for="(label, area) in (item.template === 'pathfinder_honor' ? pathfinderAreas : adventurerAreas)" :key="area" :value="area">{{ label }}</option>
             </select>
             <select v-else-if="item.template === 'pathfinder_honor' && key === 'origin_institution'"
               v-model="item.meta.origin_institution" class="form-select form-select-sm">
@@ -119,7 +127,7 @@ function addPosition(item: PageTemplate) {
               <option disabled value="">Selecione o nível</option>
               <option v-for="level in ['1', '2', '3']" :key="level" :value="level">{{ level }}</option>
             </select>
-            <input v-else-if="item.template === 'pathfinder_honor' && (key === 'code' || key === 'year')"
+            <input v-else-if="key === 'code' || key === 'year'"
               :value="item.meta[key]" type="number" inputmode="numeric" step="1"
               :min="key === 'year' ? 1000 : 1" :max="key === 'year' ? 9999 : 999"
               class="form-control form-control-sm"
