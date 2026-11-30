@@ -13,7 +13,8 @@ export type Position = {
   successor: string;
 };
 export type TemplateMeta = Record<string, string | number | boolean | string[] | Position[] | undefined> & {
-  achievements?: string[];
+  birth_date?: string;
+  death_date?: string;
   positions?: Position[];
   is_obsolete?: boolean;
   master?: boolean;
@@ -29,7 +30,6 @@ export const honorFields = {
   origin_institution: "Instituição de origem",
 };
 export const personFields = {
-  display_name: "Nome",
   photo: "Foto (nome da imagem)",
   birth_date: "Nascimento",
   death_date: "Morte",
@@ -50,9 +50,6 @@ export function describeTemplate(item: PageTemplate): string {
     .map(([key, label]) => `${label}: ${meta[key]}`);
   if (meta.master) details.push("Mestrado");
   if (meta.is_obsolete) details.push("Especialidade obsoleta");
-  for (const achievement of meta.achievements ?? []) {
-    if (achievement) details.push(`Feito: ${achievement}`);
-  }
   for (const position of meta.positions ?? []) {
     details.push(Object.entries(positionFields)
       .filter(([key]) => position[key as keyof Position])
