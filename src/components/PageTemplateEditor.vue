@@ -61,7 +61,7 @@ function addPosition(item: PageTemplate) {
 </script>
 
 <template>
-  <div v-for="(item, index) in templates" :key="item.template" class="relation-panel relation-blue">
+  <div v-for="(item, index) in templates" :key="item.template" class="relation-panel relation-cyan">
     <h2>
       {{ templateLabels[item.template] }}
       <button type="button" class="btn-close btn-close-white" :disabled="disabled"
@@ -138,7 +138,7 @@ function addPosition(item: PageTemplate) {
       </template>
     </fieldset>
   </div>
-  <section v-if="options.length" class="relation-panel relation-blue">
+  <section v-if="options.length" class="relation-panel relation-cyan">
     <h2>Adicionar template</h2>
     <div class="p-3">
       <select v-model="selection" class="form-select form-select-sm mb-2" aria-label="Tipo de template" :disabled="disabled">
