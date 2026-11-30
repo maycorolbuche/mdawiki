@@ -331,8 +331,10 @@ test("the editor saves one card of each template type and repeatable positions",
   await expect(pathfinder.getByLabel("Esquema de cores")).toHaveCount(0);
   await pathfinder.getByLabel("Área").selectOption("AA");
   await pathfinder.getByLabel("Nível").selectOption("3");
-  await pathfinder.getByLabel("Código").fill("015a");
-  await expect(pathfinder.getByLabel("Código")).toHaveValue("015");
+  await expect(pathfinder.getByLabel("Área").locator('option[value="AP"]')).toHaveText("Atividades Profissionais");
+  await pathfinder.getByLabel("Código").fill("005");
+  await expect(pathfinder.getByLabel("Código")).toHaveValue("5");
+  await pathfinder.getByLabel("Mestrado").check();
   await pathfinder.getByRole("button", { name: "Remover Especialidade de Desbravadores" }).click();
   await expect(selector.locator('option[value="pathfinder_honor"]')).toHaveCount(1);
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
