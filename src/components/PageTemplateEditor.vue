@@ -106,11 +106,12 @@ function addPosition(item: PageTemplate) {
       </template>
       <template v-else>
         <template v-for="(label, key) in honorFields" :key="key">
-          <label v-if="item.template === 'pathfinder_honor' ? key !== 'color_scheme' : !['level', 'year', 'origin_institution'].includes(key)"
+          <label v-if="!['level', 'year', 'origin_institution'].includes(key)
+            || (item.template === 'pathfinder_honor' && (key !== 'level' || !item.meta.master))"
             class="form-label d-block">
             {{ label }}
             <select v-if="key === 'area_code'"
-              v-model="item.meta.area_code" class="form-select form-select-sm">
+              v-model="item.meta.area_code" class="form-select form-select-sm" required>
               <option disabled value="">Selecione a área</option>
               <option v-for="(label, area) in (item.template === 'pathfinder_honor' ? pathfinderAreas : adventurerAreas)" :key="area" :value="area">{{ label }}</option>
             </select>
@@ -124,7 +125,7 @@ function addPosition(item: PageTemplate) {
             </select>
             <select v-else-if="item.template === 'pathfinder_honor' && key === 'level'"
               v-model="item.meta.level" class="form-select form-select-sm">
-              <option disabled value="">Selecione o nível</option>
+              <option value="">Não informado</option>
               <option v-for="level in ['1', '2', '3']" :key="level" :value="level">{{ level }}</option>
             </select>
             <input v-else-if="key === 'code' || key === 'year'"
@@ -132,7 +133,7 @@ function addPosition(item: PageTemplate) {
               :min="key === 'year' ? 1000 : 1" :max="key === 'year' ? 9999 : 999"
               class="form-control form-control-sm"
               @input="setNumber(item, key, $event)" />
-            <input v-else v-model="item.meta[key]" class="form-control form-control-sm" maxlength="1000" />
+            <input v-else v-model="item.meta[key]" class="form-control form-control-sm" maxlength="1000" :required="key === 'icon'" />
           </label>
         </template>
         <label v-if="item.template === 'pathfinder_honor'" class="form-check">
