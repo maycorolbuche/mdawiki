@@ -305,3 +305,87 @@ test("categories can be selected, added as free text, and removed", async ({ pag
     categories: ["Atividades-Recreativas", "Categoria nova"],
   });
 });
+
+test("the editor saves one card of each template type and repeatable positions", async ({ page }) => {
+  const writes = await setup(page, { templates: [], category_options: [] });
+  await page.goto("/Teste/editar");
+  const selector = page.getByLabel("Tipo de template");
+  const add = page.getByRole("button", { name: "Adicionar template", exact: true });
+  await selector.selectOption("person");
+  await add.click();
+  await expect(selector.locator('option[value="person"]')).toHaveCount(0);
+  const person = page.locator(".relation-panel").filter({ has: page.getByRole("button", { name: "Remover Pessoa", exact: true }) });
+  await expect(person.getByLabel("Nome", { exact: true })).toHaveCount(0);
+  await expect(person.getByRole("button", { name: "Adicionar feito" })).toHaveCount(0);
+  await expect(person.getByLabel("Nascimento", { exact: true })).toHaveAttribute("type", "number");
+  const birthFormat = person.getByRole("group", { name: "Formato de Nascimento" });
+  await birthFormat.getByRole("button", { name: "Mês/Ano", exact: true }).click();
+  await expect(person.getByLabel("Nascimento", { exact: true })).toHaveAttribute("type", "month");
+  await birthFormat.getByRole("button", { name: "Data", exact: true }).click();
+  await expect(birthFormat.getByRole("button", { name: "Data", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await person.getByLabel("Nascimento", { exact: true }).fill("1827-11-26");
+  await person.getByRole("button", { name: "Adicionar cargo" }).click();
+  await person.getByRole("button", { name: "Adicionar cargo" }).click();
+  await person.getByLabel("Cargo", { exact: true }).first().fill("Cargo A");
+  await person.getByLabel("Cargo", { exact: true }).last().fill("Cargo B");
+  await selector.selectOption("adventurer_honor");
+  await add.click();
+  await page.getByLabel("Especialidade obsoleta").check();
+  const adventurer = page.locator(".relation-panel").filter({
+    has: page.getByRole("button", { name: "Remover Especialidade de Aventureiros" }),
+  });
+  await adventurer.getByLabel("Área").selectOption({ label: "Artes Manuais" });
+  await expect(adventurer.getByLabel("Esquema de cores")).toHaveCount(0);
+  await adventurer.getByLabel("Ícone (nome da imagem)").fill("Sample");
+  await adventurer.getByLabel("Código").fill("005");
+  await expect(adventurer.getByLabel("Código")).toHaveValue("5");
+  await selector.selectOption("pathfinder_honor");
+  await add.click();
+  const pathfinder = page.locator(".relation-panel").filter({
+    has: page.getByRole("button", { name: "Remover Especialidade de Desbravadores" }),
+  });
+  await expect(pathfinder.getByLabel("Ano", { exact: true })).toHaveValue(String(new Date().getFullYear()));
+  await expect(pathfinder.getByLabel("Esquema de cores")).toHaveCount(0);
+  await pathfinder.getByLabel("Área").selectOption("AA");
+  await pathfinder.getByLabel("Nível").selectOption("3");
+  await expect(pathfinder.getByLabel("Área").locator('option[value="AP"]')).toHaveText("Atividades Profissionais");
+  await pathfinder.getByLabel("Código").fill("005");
+  await expect(pathfinder.getByLabel("Código")).toHaveValue("5");
+  await pathfinder.getByLabel("Mestrado").check();
+  await expect(pathfinder.getByLabel("Nível")).toHaveCount(0);
+  const origin = pathfinder.getByLabel("Instituição de origem");
+  await expect(origin.locator("option")).toHaveText([
+    "Não informada",
+    "Associação Geral",
+    "Divisão Centro-Leste Africana",
+    "Divisão Centro-Oeste Africana",
+    "Divisão Euro-Africana",
+    "Divisão Euro-Asiática",
+    "Divisão Interamericana",
+    "Divisão Intereuropeia",
+    "Divisão Norte-Americana",
+    "Divisão Sul do Pacífico",
+    "Divisão Sul-Africana - Oceano Índico",
+    "Divisão Sul-Americana",
+    "Divisão Sul-Asiática",
+    "Divisão Trans-Européia",
+    "Divisão Ásia Pacífico Norte",
+    "Divisão Ásia Pacífico Sul",
+  ]);
+  await pathfinder.getByRole("button", { name: "Remover Especialidade de Desbravadores" }).click();
+  await expect(selector.locator('option[value="pathfinder_honor"]')).toHaveCount(1);
+  await selector.selectOption("pathfinder_honor");
+  await add.click();
+  await origin.selectOption("Divisão Sul do Pacífico");
+  await pathfinder.getByLabel("Área").selectOption("AA");
+  await pathfinder.getByLabel("Nível").selectOption("3");
+  await pathfinder.getByLabel("Ícone (nome da imagem)").fill("Sample");
+  await pathfinder.getByLabel("Código").fill("5");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page).toHaveURL(/\/Teste\/$/);
+  expect(writes.find(write => write.path.endsWith("/pages/Teste"))?.body.templates).toMatchObject([
+    { template: "person", meta: { birth_date: "1827-11-26", positions: [{ title: "Cargo A" }, { title: "Cargo B" }] } },
+    { template: "adventurer_honor", meta: { is_obsolete: true, area_code: "AM", code: 5 } },
+    { template: "pathfinder_honor", meta: { origin_institution: "Divisão Sul do Pacífico" } },
+  ]);
+});

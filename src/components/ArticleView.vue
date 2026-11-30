@@ -11,7 +11,7 @@ import {
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ApiError, getPage } from "../services/api";
-import { cleanArticle } from "../services/content";
+import { cleanArticleParts } from "../services/content";
 import { RequestError, userRole, type SessionClient } from "../services/session";
 import PageRelations from "./PageRelations.vue";
 import type { Page, Snapshot } from "../types/page";
@@ -30,8 +30,8 @@ const rebuildError = ref("");
 const missing = ref(false);
 const failed = ref(false);
 const topicsExpanded = ref(false);
-const html = computed(() =>
-  cleanArticle(page.value?.html || "", topicsExpanded.value),
+const articleContent = computed(() =>
+  cleanArticleParts(page.value?.html || "", topicsExpanded.value, true),
 );
 const studyMaterial = computed(() => {
   try {
@@ -320,7 +320,12 @@ function followArticleLink(event: MouseEvent) {
               >{{ studyMaterial }}</a
             >
           </p>
-          <div class="wiki-content" @click="followArticleLink" v-html="html" />
+          <div v-if="articleContent.biography" class="article-with-biography">
+            <div class="wiki-content" @click="followArticleLink" v-html="articleContent.html" />
+            <aside class="article-biography wiki-content"
+              aria-label="Biografia" @click="followArticleLink" v-html="articleContent.biography" />
+          </div>
+          <div v-else class="wiki-content" @click="followArticleLink" v-html="articleContent.html" />
           <section
             v-if="page.category_members?.length"
             class="category-members"
@@ -357,6 +362,22 @@ function followArticleLink(event: MouseEvent) {
 </template>
 
 <style scoped>
+.article-biography {
+  min-width: 0;
+  margin-top: 1rem;
+}
+@media (min-width: 768px) {
+  .article-with-biography {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(45%, 18rem));
+    align-items: start;
+    gap: 1rem;
+  }
+  .article-biography {
+    margin-top: 0;
+  }
+}
+
 .article-card h1.has-study-material {
   border-bottom: 0;
   padding-bottom: 0;
