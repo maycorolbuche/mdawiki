@@ -102,7 +102,8 @@ export function cleanArticleParts(html: string, topicsExpanded = false, separate
     ALLOW_ARIA_ATTR: false,
     RETURN_DOM: true,
   }) as HTMLElement
-  const biographies = separateBiography ? [...body.querySelectorAll('div.biography')] : []
+  // Legacy biography blocks already float at their original position.
+  const biographies = separateBiography ? [...body.querySelectorAll('div.biography:not(.br-a)')] : []
   const biography = biographies.map(card => card.outerHTML).join('')
   biographies.forEach(card => card.remove())
   const previous = body.querySelector('#indice_conteudo')?.closest('.panel')
