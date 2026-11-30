@@ -315,6 +315,11 @@ test("the editor saves one card of each template type and repeatable positions",
   await add.click();
   await expect(selector.locator('option[value="person"]')).toHaveCount(0);
   const person = page.locator(".relation-panel").filter({ has: page.getByRole("button", { name: "Remover Pessoa", exact: true }) });
+  await expect(person.getByLabel("Nome", { exact: true })).toHaveCount(0);
+  await expect(person.getByRole("button", { name: "Adicionar feito" })).toHaveCount(0);
+  await expect(person.getByLabel("Nascimento", { exact: true })).toHaveAttribute("type", "number");
+  await person.getByLabel("Formato de Nascimento", { exact: true }).selectOption("date");
+  await person.getByLabel("Nascimento", { exact: true }).fill("1827-11-26");
   await person.getByRole("button", { name: "Adicionar cargo" }).click();
   await person.getByRole("button", { name: "Adicionar cargo" }).click();
   await person.getByLabel("Cargo", { exact: true }).first().fill("Cargo A");
@@ -375,7 +380,7 @@ test("the editor saves one card of each template type and repeatable positions",
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page).toHaveURL(/\/Teste\/$/);
   expect(writes.find(write => write.path.endsWith("/pages/Teste"))?.body.templates).toMatchObject([
-    { template: "person", meta: { positions: [{ title: "Cargo A" }, { title: "Cargo B" }] } },
+    { template: "person", meta: { birth_date: "1827-11-26", positions: [{ title: "Cargo A" }, { title: "Cargo B" }] } },
     { template: "adventurer_honor", meta: { is_obsolete: true, area_code: "AM", code: 5 } },
     { template: "pathfinder_honor", meta: { origin_institution: "Divisão Sul do Pacífico" } },
   ]);
