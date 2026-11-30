@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import BiographyDateInput from "./BiographyDateInput.vue";
 import {
   honorFields, personFields, positionFields, templateLabels,
   type PageTemplate, type TemplateType, type Position,
@@ -77,28 +78,24 @@ function addPosition(item: PageTemplate) {
     </h2>
     <fieldset class="p-3" :disabled="disabled">
       <template v-if="item.template === 'person'">
-        <label v-for="(label, key) in personFields" :key="key" class="form-label d-block">
-          {{ label }}
-          <input v-model="item.meta[key]" class="form-control form-control-sm" maxlength="1000"
-            :placeholder="key.endsWith('_date') ? 'AAAA, AAAA-MM ou AAAA-MM-DD' : undefined" />
+        <label class="form-label d-block">
+          {{ personFields.photo }}
+          <input v-model="item.meta.photo" class="form-control form-control-sm" maxlength="1000" />
         </label>
-        <p class="fw-semibold mb-2">Feitos</p>
-        <div v-for="(_, number) in item.meta.achievements" :key="number" class="input-group input-group-sm mb-2">
-          <textarea v-model="item.meta.achievements![number]" class="form-control" maxlength="1000"
-            :aria-label="'Feito ' + (number + 1)" />
-          <button type="button" class="btn btn-outline-secondary" :aria-label="'Remover feito ' + (number + 1)"
-            @click="item.meta.achievements?.splice(number, 1)">×</button>
-        </div>
-        <button type="button" class="btn btn-sm btn-outline-secondary mb-3"
-          @click="item.meta.achievements = [...(item.meta.achievements ?? []), '']">Adicionar feito</button>
+        <BiographyDateInput :model-value="item.meta.birth_date ?? ''" :label="personFields.birth_date"
+          @update:model-value="item.meta.birth_date = $event" />
+        <BiographyDateInput :model-value="item.meta.death_date ?? ''" :label="personFields.death_date"
+          @update:model-value="item.meta.death_date = $event" />
         <p class="fw-semibold mb-2">Cargos</p>
         <fieldset v-for="(position, number) in item.meta.positions" :key="number" class="border rounded p-2 mb-2">
           <legend class="float-none w-auto fs-6 px-1">Cargo {{ number + 1 }}</legend>
-          <label v-for="(label, key) in positionFields" :key="key" class="form-label d-block">
-            {{ label }}
-            <input v-model="position[key]" class="form-control form-control-sm" maxlength="1000"
-              :placeholder="key.endsWith('_date') ? 'AAAA, AAAA-MM ou AAAA-MM-DD' : undefined" />
-          </label>
+          <template v-for="(label, key) in positionFields" :key="key">
+            <BiographyDateInput v-if="key === 'start_date' || key === 'end_date'" v-model="position[key]" :label="label" />
+            <label v-else class="form-label d-block">
+              {{ label }}
+              <input v-model="position[key]" class="form-control form-control-sm" maxlength="1000" />
+            </label>
+          </template>
           <button type="button" class="btn btn-sm btn-outline-danger"
             @click="item.meta.positions?.splice(number, 1)">Remover cargo {{ number + 1 }}</button>
         </fieldset>
