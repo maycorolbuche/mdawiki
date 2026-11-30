@@ -322,9 +322,12 @@ test("the editor saves one card of each template type and repeatable positions",
   await selector.selectOption("adventurer_honor");
   await add.click();
   await page.getByLabel("Especialidade obsoleta").check();
-  await page.getByLabel("Área", { exact: true }).selectOption({ label: "Artes Manuais" });
-  await page.getByLabel("Código", { exact: true }).fill("005");
-  await expect(page.getByLabel("Código", { exact: true })).toHaveValue("5");
+  const adventurer = page.locator(".relation-panel").filter({
+    has: page.getByRole("button", { name: "Remover Especialidade de Aventureiros" }),
+  });
+  await adventurer.getByLabel("Área").selectOption({ label: "Artes Manuais" });
+  await adventurer.getByLabel("Código").fill("005");
+  await expect(adventurer.getByLabel("Código")).toHaveValue("5");
   await selector.selectOption("pathfinder_honor");
   await add.click();
   const pathfinder = page.locator(".relation-panel").filter({
