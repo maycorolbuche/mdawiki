@@ -335,12 +335,38 @@ test("the editor saves one card of each template type and repeatable positions",
   await pathfinder.getByLabel("Código").fill("005");
   await expect(pathfinder.getByLabel("Código")).toHaveValue("5");
   await pathfinder.getByLabel("Mestrado").check();
+  const origin = pathfinder.getByLabel("Instituição de origem");
+  await expect(origin.locator("option")).toHaveText([
+    "Não informada",
+    "Associação Geral",
+    "Divisão Centro-Leste Africana",
+    "Divisão Centro-Oeste Africana",
+    "Divisão Euro-Africana",
+    "Divisão Euro-Asiática",
+    "Divisão Interamericana",
+    "Divisão Intereuropeia",
+    "Divisão Norte-Americana",
+    "Divisão Sul do Pacífico",
+    "Divisão Sul-Africana - Oceano Índico",
+    "Divisão Sul-Americana",
+    "Divisão Sul-Asiática",
+    "Divisão Trans-Européia",
+    "Divisão Ásia Pacífico Norte",
+    "Divisão Ásia Pacífico Sul",
+  ]);
   await pathfinder.getByRole("button", { name: "Remover Especialidade de Desbravadores" }).click();
   await expect(selector.locator('option[value="pathfinder_honor"]')).toHaveCount(1);
+  await selector.selectOption("pathfinder_honor");
+  await add.click();
+  await origin.selectOption("Divisão Sul do Pacífico");
+  await pathfinder.getByLabel("Área").selectOption("AA");
+  await pathfinder.getByLabel("Nível").selectOption("3");
+  await pathfinder.getByLabel("Código").fill("5");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page).toHaveURL(/\/Teste\/$/);
   expect(writes.find(write => write.path.endsWith("/pages/Teste"))?.body.templates).toMatchObject([
     { template: "person", meta: { positions: [{ title: "Cargo A" }, { title: "Cargo B" }] } },
     { template: "adventurer_honor", meta: { is_obsolete: true } },
+    { template: "pathfinder_honor", meta: { origin_institution: "Divisão Sul do Pacífico" } },
   ]);
 });
