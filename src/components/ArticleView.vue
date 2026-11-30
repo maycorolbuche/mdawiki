@@ -11,7 +11,7 @@ import {
 } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { ApiError, getPage } from "../services/api";
-import { cleanArticle } from "../services/content";
+import { cleanArticleParts } from "../services/content";
 import { RequestError, userRole, type SessionClient } from "../services/session";
 import PageRelations from "./PageRelations.vue";
 import type { Page, Snapshot } from "../types/page";
@@ -30,8 +30,8 @@ const rebuildError = ref("");
 const missing = ref(false);
 const failed = ref(false);
 const topicsExpanded = ref(false);
-const html = computed(() =>
-  cleanArticle(page.value?.html || "", topicsExpanded.value),
+const articleContent = computed(() =>
+  cleanArticleParts(page.value?.html || "", topicsExpanded.value, true),
 );
 const studyMaterial = computed(() => {
   try {
@@ -50,13 +50,13 @@ const studyMaterial = computed(() => {
 const hasRelations = computed(
   () =>
     page.value &&
-    [
+    (Boolean(articleContent.value.biography) || [
       page.value.categories,
       page.value.mentions,
       page.value.related_pages,
       page.value.missing_links,
       page.value.image_usage,
-    ].some((links) => links?.length),
+    ].some((links) => links?.length)),
 );
 const reserved = computed(() => Array.from(slug.value).length === 1);
 const articlePath = computed(() => `/${encodeURIComponent(page.value?.slug || slug.value)}/`);
@@ -320,7 +320,7 @@ function followArticleLink(event: MouseEvent) {
               >{{ studyMaterial }}</a
             >
           </p>
-          <div class="wiki-content" @click="followArticleLink" v-html="html" />
+          <div class="wiki-content" @click="followArticleLink" v-html="articleContent.html" />
           <section
             v-if="page.category_members?.length"
             class="category-members"
@@ -352,7 +352,12 @@ function followArticleLink(event: MouseEvent) {
         <p v-else-if="!failed" role="status">Carregando artigo…</p>
       </div>
     </article>
-    <PageRelations v-if="page" :page="page" />
+    <PageRelations v-if="page" :page="page">
+      <section v-if="articleContent.biography" class="relation-panel relation-cyan">
+        <h2>Biografia</h2>
+        <div class="wiki-content p-3" @click="followArticleLink" v-html="articleContent.biography" />
+      </section>
+    </PageRelations>
   </div>
 </template>
 
