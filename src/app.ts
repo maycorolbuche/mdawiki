@@ -5,6 +5,7 @@ import ArticleView from './components/ArticleView.vue'
 import HomeView from './components/HomeView.vue'
 import type { Snapshot } from './types/page'
 import { encodedRoutes, legacySystemRoutes } from './config/routes'
+import publicLists from '../config/public-lists.json'
 import { createSession } from './services/session'
 const AdminView = () => import('./components/AdminView.vue')
 const AccountView = () => import('./components/AccountView.vue')
@@ -22,15 +23,24 @@ export function createApplication(snapshot: Snapshot, server = false, hydrate = 
         ['login','login'],['cadastro','register'],['esqueci-minha-senha','forgot'],['redefinir-senha','reset'],['ativar-conta','activate'],['perfil','profile'],['alterar-senha','password'],['alterar-email','email'],
       ].map(([path, action]) => ({ path: `/p/${path}/:extra?`, component: AccountView, meta: { action } })),
       { path: '/p/busca/:term?', component: DirectoryView, meta: { action: 'search' } },
-      { path: '/p/listas', component: DirectoryView, meta: { action: 'catalog' } },
+      { path: '/l', component: DirectoryView, meta: { action: 'list-index' } },
+      ...publicLists.map(list => ({ path: `/l/${list.slug}`, component: DirectoryView,
+        meta: { action: 'public-list', catalogType: list.type, title: list.title } })),
+      { path: '/p/listas', redirect: to => {
+        const list = publicLists.find(item => item.type === to.query.type)
+        return list ? `/l/${list.slug}` : '/l'
+      } },
+      { path: '/@Listas', redirect: '/l' },
+      ...publicLists.map(list => ({ path: `/@${list.legacy}`, redirect: `/l/${list.slug}` })),
       { path: '/p/criar', component: DirectoryView, meta: { action: 'create' } },
-      ...[['Categorias','categorias'],['Páginas','paginas'],['Imagens','imagens'],['Vídeos','videos'],['Documentação','documentacao'],['Listas','listas'],['Links_Inexistentes','links_inexistentes'],['Páginas_Sem_Categoria','paginas_sem_categoria'],['Redirecionamentos','redirecionamentos'],['Imagens_sem_Página','imagens_sem_pagina'],['Imagens_Inexistentes','imagens_inexistentes']].map(([path, catalogType]) => ({ path: `/@${path}`, component: DirectoryView, meta: { action: 'catalog', catalogType } })),
+      ...[['Documentação','documentacao'],['Redirecionamentos','redirecionamentos'],['Imagens_sem_Página','imagens_sem_pagina']].map(([path, catalogType]) => ({ path: `/@${path}`, component: DirectoryView, meta: { action: 'catalog', catalogType } })),
       { path: '/p/estatisticas', component: DirectoryView, meta: { action: 'statistics' } },
       { path: '/p/usuarios', component: DirectoryView, meta: { action: 'users' } },
       { path: '/p/atualizar', component: DirectoryView, meta: { action: 'rebuild' } },
       { path: '/p/doacao', component: DirectoryView, meta: { action: 'donate' } },
       ...legacySystemRoutes(),
       { path: '/a', component: AdminView },
+      { path: '/a/non-existent-images', component: AdminView, meta: { adminMissingImages: true } },
       { path: '/a/images', component: AdminView, meta: { adminImages: true } },
       { path: '/a/pages', component: AdminView, meta: { adminPages: true } },
       { path: '/a/users', component: AdminView, meta: { adminUsers: true } },

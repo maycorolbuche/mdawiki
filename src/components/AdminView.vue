@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import AdminMissingImagesView from "./AdminMissingImagesView.vue";
 import AdminImagesView from "./AdminImagesView.vue";
 import AdminPagesView from "./AdminPagesView.vue";
 import AdminUsersView from "./AdminUsersView.vue";
@@ -54,6 +55,7 @@ const sections: { id: Group; label: string; help: string }[] = [
     help: "Referências sem arquivo nos armazenamentos verificados.",
   },
 ];
+const missingImages = computed(() => route.meta.adminMissingImages === true);
 const images = computed(() => route.meta.adminImages === true);
 const pages = computed(() => route.meta.adminPages === true);
 const users = computed(() => route.meta.adminUsers === true);
@@ -188,7 +190,9 @@ watch(files, (enabled) => {
                 ? "Páginas"
                 : images
                   ? "Imagens"
-                  : "Administração"
+                  : missingImages
+                    ? "Imagens inexistentes"
+                    : "Administração"
         }}
       </h1>
       <p v-if="access === 'loading'" role="status">Verificando acesso…</p>
@@ -204,30 +208,15 @@ watch(files, (enabled) => {
       </p>
       <template v-else-if="api.state.user?.role === 'admin'">
         <AdminImagesView v-if="images" />
+        <AdminMissingImagesView v-else-if="missingImages" />
         <AdminPagesView v-else-if="pages" />
         <AdminUsersView v-else-if="users" />
-        <div v-else-if="!files" class="list-group">
-          <RouterLink
-            class="list-group-item list-group-item-action"
-            to="/a/images"
-            >Imagens</RouterLink
-          >
-          <RouterLink
-            class="list-group-item list-group-item-action"
-            to="/a/pages"
-            >Páginas</RouterLink
-          >
-          <RouterLink
-            class="list-group-item list-group-item-action"
-            to="/a/users"
-            >Usuários</RouterLink
-          >
-          <RouterLink
-            class="list-group-item list-group-item-action"
-            to="/a/files"
-            >Arquivos de mídia</RouterLink
-          >
-        </div>
+        <ul v-else-if="!files" class="article-list">
+          <li><RouterLink to="/a/images">Imagens</RouterLink></li>
+          <li><RouterLink to="/a/pages">Páginas</RouterLink></li>
+          <li><RouterLink to="/a/users">Usuários</RouterLink></li>
+          <li><RouterLink to="/a/files">Arquivos de mídia</RouterLink></li>
+        </ul>
         <template v-else>
           <div
             class="d-flex flex-wrap justify-content-between gap-2 align-items-center mb-3"

@@ -4,6 +4,108 @@ Vue 3, TypeScript, Vite, Vue Router, Bootstrap 5 e HTML estático para GitHub Pa
 
 Inclui login/logout, cadastro/ativação, recuperação/redefinição de senha, perfil/foto, alteração de senha/e-mail, editor de código wiki e HTML, prévia, envio/troca/remoção de imagens, histórico/comparação/restauração, busca, categorias/listas, estatísticas, usuários administrativos, reprocessamento e doação pelo PayPal. Não há navegação ou formulários enviados ao PHP antigo.
 
+## Dicionário de rotas
+
+Rotas do frontend em `mda.wiki.br`. Os valores entre `< >` são parâmetros. O `slug` é o nome usado na URL do artigo ou da imagem. As rotas da API PHP estão no [repositório mdawiki-api](https://github.com/maycorolbuche/mdawiki-api).
+
+### Inicial e artigos
+
+| Rota | Descrição |
+| --- | --- |
+| `/` | Página inicial. O atalho `/p/inicio` abre a mesma tela. |
+| `/<slug>/` | Exibe um artigo, inclusive páginas de categoria. A rota genérica também trata páginas inexistentes. |
+| `/<slug>/editar` | Abre o editor do artigo, inclusive para criar um artigo novo. |
+| `/<slug>/historico` | Abre o histórico com visualização, comparação e restauração de revisões, conforme as permissões do usuário. |
+
+### Páginas do sistema (`/p`)
+
+| Rota | Descrição |
+| --- | --- |
+| `/p/login` | Entrar na conta. Aceita `?redirect=<rota>` para voltar ao destino após o login. |
+| `/p/cadastro` | Criar conta. |
+| `/p/ativar-conta` | Ativar a conta com o código recebido por e-mail. |
+| `/p/esqueci-minha-senha` | Solicitar a recuperação de senha. |
+| `/p/redefinir-senha` | Definir uma nova senha a partir do link de recuperação. |
+| `/p/perfil` | Editar os dados e a foto da própria conta. |
+| `/p/alterar-senha` | Alterar a senha da conta conectada. |
+| `/p/alterar-email` | Alterar o e-mail da conta conectada. |
+| `/p/busca` | Pesquisar no wiki. Aceita `?q=<termo>` ou `/p/busca/<termo>`. |
+| `/p/listas` | Redireciona para `/l` ou para a lista correspondente ao parâmetro legado `type`. |
+| `/p/criar` | Informar o título de um artigo novo e abrir seu editor. |
+| `/p/estatisticas` | Consultar contagens de páginas, imagens, categorias e acessos, entre outros dados. |
+| `/p/usuarios` | Consultar o diretório de usuários com filtros e visualização de dados, conforme as permissões. |
+| `/p/atualizar` | Consultar páginas para reprocessamento e acionar a atualização, conforme as permissões. |
+| `/p/doacao` | Abrir a página de doação com acesso ao PayPal. |
+
+### Administração (`/a`)
+
+As rotas abaixo exigem uma conta com o papel `admin`.
+
+| Rota | Descrição |
+| --- | --- |
+| `/a` | Menu de administração. |
+| `/a/users` | Gerenciar usuários e seus papéis. |
+| `/a/pages` | Consultar, filtrar e excluir páginas definitivamente. |
+| `/a/images` | Consultar a galeria de imagens e ordenar por tamanho ou cadastro. |
+| `/a/files` | Verificar imagens sem artigo, arquivos órfãos e arquivos ausentes, com ações de limpeza. |
+
+### Imagens (`/i`) e perfis públicos (`/u`)
+
+| Rota | Descrição |
+| --- | --- |
+| `/i/<slug>` | Exibe a imagem, suas propriedades e as páginas que a utilizam. |
+| `/i/<slug>/historico` | Exibe as revisões da imagem e as ações disponíveis para cada revisão. |
+| `/u/<id-publico>` | Exibe o perfil público de um usuário identificado pelo ID público. |
+
+### Listas públicas (`/l`)
+
+| Rota | Descrição | Atalho legado |
+| --- | --- | --- |
+| `/l` | Abre o índice das listas públicas. | `/@Listas` |
+| `/l/categorias` | Lista as categorias. | `/@Categorias` |
+| `/l/paginas` | Lista todas as páginas públicas. | `/@Páginas` |
+| `/l/imagens` | Lista as imagens públicas, com links para `/i/<slug>`. | `/@Imagens` |
+| `/l/videos` | Lista os vídeos usados nas páginas públicas. | `/@Vídeos` |
+| `/l/links-inexistentes` | Lista destinos de links internos ainda inexistentes. | `/@Links_Inexistentes` |
+| `/l/paginas-sem-categoria` | Lista páginas públicas sem categoria vinculada. | `/@Páginas_Sem_Categoria` |
+| `/l/imagens-inexistentes` | Lista imagens públicas sem arquivo vinculado. | `/@Imagens_Inexistentes` |
+
+Outros endereços de catálogo existentes são `/@Documentação`, `/@Redirecionamentos` e `/@Imagens_sem_Página`.
+
+### Endereços legados
+
+| Rota legada | Destino |
+| --- | --- |
+| `/page@Inicio` | `/p/inicio` |
+| `/page@Criar` | `/p/criar` |
+| `/page@Acesso` | `/p/login` |
+| `/page@Cadastre-se` | `/p/cadastro` |
+| `/page@EsqueciMinhaSenha` | `/p/esqueci-minha-senha` |
+| `/page@RedefinirSenha` | `/p/redefinir-senha` |
+| `/page@AtivaConta` | `/p/ativar-conta` |
+| `/page@Perfil` | `/p/perfil` |
+| `/page@AlterarSenha` | `/p/alterar-senha` |
+| `/page@AlterarEmail` | `/p/alterar-email` |
+| `/page@Busca` | `/p/busca` |
+| `/page@Listas` | `/p/listas` |
+| `/page@Estatisticas`, `/page@Estatísticas` | `/p/estatisticas` |
+| `/page@Usuarios`, `/page@Usuários` | `/p/usuarios` |
+| `/page@Atualizar` | `/p/atualizar` |
+| `/page@Doacao`, `/page@Doação` | `/p/doacao` |
+| `/imagem@<slug>` | `/i/<slug>` |
+| `/imagem@<slug>/historico` | `/i/<slug>/historico` |
+| `/imagem@<slug>/<outra-acao>` | `/i/<slug>` |
+
+O roteador aceita variantes codificadas dos caminhos estáticos com acentos ou `@` (como `/page%40Acesso`). Os redirecionamentos `/page@…` preservam a query, o fragmento e um segmento adicional quando presente.
+
+### Arquivos públicos da publicação
+
+| URL | Descrição |
+| --- | --- |
+| `/sitemap.xml` | Sitemap de artigos públicos gerado pelo build. |
+| `/404.html` | Página de fallback do GitHub Pages para URLs sem HTML estático publicado. |
+| `/ads.txt` | Declaração do publisher do AdSense. |
+
 ## Desenvolvimento
 
 ```sh

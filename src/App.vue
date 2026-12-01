@@ -154,7 +154,7 @@ watch(
             <RouterLink
               v-else-if="item.legacy"
               class="menu-link"
-              to="/p/listas?type=categorias"
+              to="/l/categorias"
               :aria-label="item.title"
               :title="item.title"
               ><span class="menu-grid-icon" aria-hidden="true"
@@ -190,12 +190,12 @@ watch(
           >
           <RouterLink
             class="menu-link"
-            to="/p/listas"
-            aria-label="Todas as páginas"
-            title="Todas as páginas"
+            to="/l"
+            aria-label="Listas"
+            title="Listas"
             ><span class="menu-symbol" aria-hidden="true"
               ><i class="bi bi-files"></i></span
-            ><span class="menu-text">Todas as páginas</span></RouterLink
+            ><span class="menu-text">Listas</span></RouterLink
           >
           <RouterLink
             class="menu-link"

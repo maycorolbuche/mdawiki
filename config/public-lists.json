@@ -1,0 +1,9 @@
+[
+  { "slug": "categorias", "type": "categorias", "legacy": "Categorias", "title": "Categorias" },
+  { "slug": "paginas", "type": "paginas", "legacy": "Páginas", "title": "Páginas" },
+  { "slug": "imagens", "type": "imagens", "legacy": "Imagens", "title": "Imagens" },
+  { "slug": "videos", "type": "videos", "legacy": "Vídeos", "title": "Vídeos" },
+  { "slug": "links-inexistentes", "type": "links_inexistentes", "legacy": "Links_Inexistentes", "title": "Links inexistentes" },
+  { "slug": "paginas-sem-categoria", "type": "paginas_sem_categoria", "legacy": "Páginas_Sem_Categoria", "title": "Páginas sem categoria" },
+  { "slug": "imagens-inexistentes", "type": "imagens_inexistentes", "legacy": "Imagens_Inexistentes", "title": "Imagens inexistentes" }
+]
