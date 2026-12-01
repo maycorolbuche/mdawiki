@@ -11,9 +11,12 @@ const { apiBaseUrl, siteUrl, basePath } = resolveBuildConfig(env)
 Object.assign(process.env, { VITE_API_BASE_URL: apiBaseUrl, VITE_SITE_URL: siteUrl, VITE_BASE_PATH: basePath })
 // Fixtures are explicit and for CI/local checks only; deployment never enables this.
 if (env.GITHUB_EVENT_NAME && env.BUILD_FIXTURE && env.DEPLOY_PRODUCTION === 'true') throw new Error('Cannot deploy fixtures')
-const pages = env.BUILD_FIXTURE
+const publicLists = JSON.parse(await readFile('config/public-lists.json', 'utf8'))
+const listRedirects = new Map([['@Listas', 'l'], ...publicLists.map(list => ['@' + list.legacy, 'l/' + list.slug])])
+const exportedPages = env.BUILD_FIXTURE
   ? JSON.parse(await readFile(resolve(env.BUILD_FIXTURE), 'utf8'))
   : await exportPages(apiBaseUrl, { onProgress: message => console.log(`[export] ${message}`) })
+const pages = exportedPages.filter(page => !listRedirects.has(page.slug) && page.slug.toLowerCase() !== 'l')
 const slugs = new Set()
 for (const page of pages) {
   safeSlug(page.slug)
@@ -39,7 +42,7 @@ for (const slug of new Set(Object.values(systemPages))) {
   await mkdir(directory, { recursive: true })
   await writeFile(join(directory, 'index.html'), await document('/p/' + slug + '/', null, true))
 }
-for (const path of ['a', 'a/files', 'a/users', 'a/pages', 'a/images']) {
+for (const path of ['a', 'a/files', 'a/users', 'a/pages', 'a/images', 'l', ...publicLists.map(list => 'l/' + list.slug)]) {
   const directory = join('dist', path)
   await mkdir(directory, { recursive: true })
   await writeFile(join(directory, 'index.html'), await document('/' + path + '/', null, true))
@@ -52,6 +55,14 @@ for (const [legacy, slug] of Object.entries(systemPages)) {
   await writeFile(join(directory, 'index.html'), '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>MDAWiki</title>'
     + '<script>location.replace(' + JSON.stringify(target) + ' + location.search + location.hash)</script>'
     + '<a href="' + escapeHtml(target) + '">Abrir página</a></html>')
+}
+for (const [legacy, path] of listRedirects) {
+  const directory = join('dist', legacy)
+  await mkdir(directory, { recursive: true })
+  const target = basePath + path + '/'
+  await writeFile(join(directory, 'index.html'), '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="robots" content="noindex"><title>MDAWiki</title>'
+    + '<script>location.replace(' + JSON.stringify(target) + ' + location.search + location.hash)</script>'
+    + '<a href="' + escapeHtml(target) + '">Abrir lista</a></html>')
 }
 for (const page of pages) {
   const directory = join('dist', safeSlug(page.slug))
