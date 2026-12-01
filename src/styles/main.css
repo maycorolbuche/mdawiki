@@ -929,7 +929,8 @@ summary:focus-visible {
   .article-toolbar,
   .page-relations,
   .skip-link,
-  .study-material {
+  .study-material,
+  .category-members {
     display: none !important;
   }
 
