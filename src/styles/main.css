@@ -929,12 +929,22 @@ summary:focus-visible {
   .article-toolbar,
   .page-relations,
   .skip-link,
-  .study-material {
+  .study-material,
+  .category-members,
+  .article-topics {
     display: none !important;
   }
 
   body {
     background: #fff;
+  }
+
+  a {
+    color: initial !important;
+  }
+
+  a.text-danger {
+    color: initial !important;
   }
 
   .main-content {
