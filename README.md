@@ -30,7 +30,7 @@ Rotas do frontend em `mda.wiki.br`. Os valores entre `< >` são parâmetros. O `
 | `/p/alterar-senha` | Alterar a senha da conta conectada. |
 | `/p/alterar-email` | Alterar o e-mail da conta conectada. |
 | `/p/busca` | Pesquisar no wiki. Aceita `?q=<termo>` ou `/p/busca/<termo>`. |
-| `/p/listas` | Abrir o catálogo. Aceita `?type=<tipo>` com os valores da tabela de catálogos. |
+| `/p/listas` | Redireciona para `/l` ou para a lista correspondente ao parâmetro legado `type`. |
 | `/p/criar` | Informar o título de um artigo novo e abrir seu editor. |
 | `/p/estatisticas` | Consultar contagens de páginas, imagens, categorias e acessos, entre outros dados. |
 | `/p/usuarios` | Consultar o diretório de usuários com filtros e visualização de dados, conforme as permissões. |
@@ -57,21 +57,20 @@ As rotas abaixo exigem uma conta com o papel `admin`.
 | `/i/<slug>/historico` | Exibe as revisões da imagem e as ações disponíveis para cada revisão. |
 | `/u/<id-publico>` | Exibe o perfil público de um usuário identificado pelo ID público. |
 
-### Catálogos (`/@…`)
+### Listas públicas (`/l`)
 
-| Rota | Valor de `type` em `/p/listas` | Descrição |
+| Rota | Descrição | Atalho legado |
 | --- | --- | --- |
-| `/@Categorias` | `categorias` | Categorias cadastradas. |
-| `/@Páginas` | `paginas` | Todas as páginas. |
-| `/@Imagens` | `imagens` | Imagens cadastradas. |
-| `/@Vídeos` | `videos` | Vídeos referenciados no wiki. |
-| `/@Documentação` | `documentacao` | Páginas de documentação. |
-| `/@Listas` | `listas` | Páginas do tipo lista. |
-| `/@Links_Inexistentes` | `links_inexistentes` | Links para páginas inexistentes. |
-| `/@Páginas_Sem_Categoria` | `paginas_sem_categoria` | Páginas sem categoria. |
-| `/@Redirecionamentos` | `redirecionamentos` | Redirecionamentos cadastrados e seus destinos. |
-| `/@Imagens_sem_Página` | `imagens_sem_pagina` | Imagens sem vínculo com páginas. |
-| `/@Imagens_Inexistentes` | `imagens_inexistentes` | Referências a imagens inexistentes. |
+| `/l` | Abre o índice das listas públicas. | `/@Listas` |
+| `/l/categorias` | Lista as categorias. | `/@Categorias` |
+| `/l/paginas` | Lista todas as páginas públicas. | `/@Páginas` |
+| `/l/imagens` | Lista as imagens públicas, com links para `/i/<slug>`. | `/@Imagens` |
+| `/l/videos` | Lista os vídeos usados nas páginas públicas. | `/@Vídeos` |
+| `/l/links-inexistentes` | Lista destinos de links internos ainda inexistentes. | `/@Links_Inexistentes` |
+| `/l/paginas-sem-categoria` | Lista páginas públicas sem categoria vinculada. | `/@Páginas_Sem_Categoria` |
+| `/l/imagens-inexistentes` | Lista imagens públicas sem arquivo vinculado. | `/@Imagens_Inexistentes` |
+
+Outros endereços de catálogo existentes são `/@Documentação`, `/@Redirecionamentos` e `/@Imagens_sem_Página`.
 
 ### Endereços legados
 
