@@ -25,15 +25,16 @@ async function load() {
   }
 }
 
-async function purge(image: MissingImage) {
-  if (!window.confirm(`Excluir definitivamente as revisões de “${image.title}” e os registros de arquivo sem outros vínculos?`)) return
+async function remove(image: MissingImage) {
+  if (!window.confirm(`Remover definitivamente o cadastro de “${image.title}”, suas revisões e os registros de arquivo sem outros vínculos?`)) return
   busy.value = true
   error.value = ''
   success.value = ''
   try {
     await api.request(endpoint, 'POST', { id: image.id })
-    image.revisions = 0
-    success.value = `Histórico de “${image.title}” excluído.`
+    rows.value = rows.value.filter(row => row.id !== image.id)
+    if (next.value !== null) next.value--
+    success.value = `Imagem “${image.title}” removida.`
   } catch (failure) {
     error.value = (failure as Error).message
   } finally {
@@ -57,8 +58,8 @@ onMounted(load)
         <tr v-for="image in rows" :key="image.id">
           <td><RouterLink class="text-danger" :to="'/i/' + encodeURIComponent(image.slug)">{{ image.title }}</RouterLink></td>
           <td>{{ image.revisions }}</td>
-          <td><button v-if="Number(image.revisions) > 0" type="button" class="btn btn-sm btn-outline-danger"
-            :disabled="busy" @click="purge(image)">Excluir histórico</button></td>
+          <td><button type="button" class="btn btn-sm btn-outline-danger"
+            :disabled="busy" @click="remove(image)">Remover</button></td>
         </tr>
       </tbody>
     </table>
