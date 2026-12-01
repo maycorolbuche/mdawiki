@@ -1,19 +1,22 @@
 <script setup lang="ts">
+import ImageGalleryDetails from './ImageGalleryDetails.vue'
 import publicLists from '../../config/public-lists.json'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RequestError, type SessionClient } from '../services/session'
 const route = useRoute(), router = useRouter(), api = inject<SessionClient>('session')!
 const mode = computed(() => String(route.meta.action)), rows = ref<any[]>([]), stats = ref<Record<string, number>>({}), busy = ref(false), error = ref(''), loginRequired = ref(false), next = ref<number | null>(null), term = ref(''), selected = ref<any>(null)
-const types = [['paginas','Todas as páginas'],['categorias','Categorias'],['imagens','Imagens'],['videos','Vídeos'],['documentacao','Documentação'],['listas','Listas'],['links_inexistentes','Links inexistentes'],['paginas_sem_categoria','Páginas sem categoria'],['redirecionamentos','Redirecionamentos'],['imagens_sem_pagina','Imagens sem página'],['imagens_inexistentes','Imagens inexistentes']]
+const types = [['paginas','Páginas'],['categorias','Categorias'],['imagens','Imagens'],['videos','Vídeos'],['documentacao','Documentação'],['listas','Listas'],['links_inexistentes','Links inexistentes'],['paginas_sem_categoria','Páginas sem categoria'],['redirecionamentos','Redirecionamentos'],['imagens_sem_pagina','Imagens sem página'],['imagens_inexistentes','Imagens inexistentes']]
 const type = computed(() => String(route.meta.catalogType || route.query.type || 'paginas'))
 const title = computed(() => (route.meta.title || ({ 'list-index': 'Listas', search: 'Localizar na MDAWiki', catalog: types.find(([key]) => key === type.value)?.[1] || 'Listas', statistics: 'Estatísticas', users: 'Usuários', rebuild: 'Atualizar páginas', donate: 'Faça uma Doação', create: 'Nova página' }[mode.value] || 'MDAWiki')) as string)
+const missingLinks = computed(() => ['imagens_inexistentes', 'links_inexistentes'].includes(type.value))
+const failedThumbnails = ref(new Set<string>())
 const filters = ref<Record<string, string>>({})
 const userFields = [['NOME','Nome'],['APELIDO','Apelido'],['EMAIL','E-mail'],['CIDADE','Cidade'],['ESTADO','Estado'],['CLUBE','Clube'],['ASSOCIACAO','Associação'],['TIPO_CLUBE','Tipo de clube'],['ATIVO','Ativo'],['HAS_PHOTO','Tem foto']] as const
 let generation = 0
 async function load(append = false) {
   const current = ++generation; busy.value = true; error.value = ''; loginRequired.value = false
-  if (!append) { rows.value = []; next.value = null; selected.value = null }
+  if (!append) { rows.value = []; next.value = null; selected.value = null; failedThumbnails.value.clear() }
   document.title = `${title.value} — MDAWiki`
   document.querySelector('meta[name="robots"]')?.setAttribute('content', 'noindex,follow')
   try {
@@ -43,6 +46,17 @@ function rowPath(row: { slug: string }) {
 function videoUrl(value: string) {
   return /^https?:\/\//i.test(value) ? value : null
 }
+function videoThumbnail(value: string) {
+  if (!videoUrl(value)) return null
+  let url: URL
+  try { url = new URL(value) } catch { return null }
+  const [, action, pathId] = url.pathname.split('/')
+  const id = url.hostname === 'youtu.be' ? action
+    : /^(?:(?:www|m)\.)?youtube(?:-nocookie)?\.com$/.test(url.hostname)
+      ? action === 'watch' ? url.searchParams.get('v') : ['embed', 'shorts'].includes(action) ? pathId : null
+      : null
+  return id && /^[\w-]{11}$/.test(id) ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : null
+}
 function changeType(e: Event) { void router.push({ path: '/p/listas', query: { type: (e.target as HTMLSelectElement).value } }) }
 async function details(user: any) { busy.value = true; try { selected.value = await api.request('/users/' + user.ID) } catch (e) { error.value = (e as Error).message } finally { busy.value = false } }
 async function rebuild(row: any) { busy.value = true; error.value = ''; try { await api.request('/pages/' + encodeURIComponent(row.slug) + '/rebuild', 'POST', {}); rows.value = rows.value.filter(item => item.id !== row.id) } catch (e) { error.value = (e as Error).message } finally { busy.value = false } }
@@ -59,13 +73,35 @@ const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', c
     </ul>
     <template v-if="mode === 'public-list'">
       <p><RouterLink to="/l">Voltar às listas</RouterLink></p>
-      <ul class="article-list">
+      <div v-if="type === 'imagens' || type === 'videos'" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-4 g-3 mb-3">
+        <div v-for="row in rows" :key="row.id" class="col">
+          <article class="card h-100 overflow-hidden">
+            <RouterLink v-if="type === 'imagens'" :to="rowPath(row)" class="image-tile bg-light" :aria-label="row.title">
+              <img v-if="row.image && !failedThumbnails.has(String(row.id))" :src="row.image" :alt="row.title"
+                loading="lazy" decoding="async" @error="failedThumbnails.add(String(row.id))">
+              <span v-else class="text-body-secondary">{{ row.image ? 'Arquivo indisponível' : 'Sem arquivo' }}</span>
+            </RouterLink>
+            <a v-else-if="videoUrl(row.url)" :href="videoUrl(row.url)!" class="image-tile bg-light"
+              target="_blank" rel="noopener noreferrer" :aria-label="'Abrir vídeo de ' + row.title + ' em nova aba'">
+              <img v-if="videoThumbnail(row.url) && !failedThumbnails.has(String(row.id))" :src="videoThumbnail(row.url)!"
+                alt="" loading="lazy" decoding="async" @error="failedThumbnails.add(String(row.id))">
+              <i v-else class="bi bi-play-circle fs-2" aria-hidden="true" />
+            </a>
+            <div v-else class="image-tile bg-light text-body-secondary">Vídeo indisponível</div>
+            <div class="card-body">
+              <h2 class="h6 text-break">
+                <RouterLink v-if="type === 'videos'" :to="rowPath(row)">{{ row.title }}</RouterLink>
+                <template v-else>{{ row.title }}</template>
+              </h2>
+              <ImageGalleryDetails v-if="type === 'imagens'" :size-bytes="row.size_bytes" :width="row.width" :height="row.height"
+                :extension="row.extension" />
+            </div>
+          </article>
+        </div>
+      </div>
+      <ul v-else class="article-list">
         <li v-for="row in rows" :key="row.id">
-          <RouterLink :to="rowPath(row)">{{ row.title }}</RouterLink>
-          <template v-if="type === 'videos' && row.url">
-            — <a v-if="videoUrl(row.url)" :href="videoUrl(row.url)!" target="_blank" rel="noopener noreferrer">Abrir vídeo</a>
-            <span v-else>{{ row.url }}</span>
-          </template>
+          <RouterLink :to="rowPath(row)" :class="{ 'text-danger': missingLinks }">{{ row.title }}</RouterLink>
         </li>
       </ul>
     </template>

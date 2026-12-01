@@ -1,6 +1,6 @@
 [
   { "slug": "categorias", "type": "categorias", "legacy": "Categorias", "title": "Categorias" },
-  { "slug": "paginas", "type": "paginas", "legacy": "Páginas", "title": "Todas as páginas" },
+  { "slug": "paginas", "type": "paginas", "legacy": "Páginas", "title": "Páginas" },
   { "slug": "imagens", "type": "imagens", "legacy": "Imagens", "title": "Imagens" },
   { "slug": "videos", "type": "videos", "legacy": "Vídeos", "title": "Vídeos" },
   { "slug": "links-inexistentes", "type": "links_inexistentes", "legacy": "Links_Inexistentes", "title": "Links inexistentes" },

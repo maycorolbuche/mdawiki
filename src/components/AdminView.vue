@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import AdminMissingImagesView from "./AdminMissingImagesView.vue";
 import AdminImagesView from "./AdminImagesView.vue";
 import AdminPagesView from "./AdminPagesView.vue";
 import AdminUsersView from "./AdminUsersView.vue";
@@ -54,6 +55,7 @@ const sections: { id: Group; label: string; help: string }[] = [
     help: "Referências sem arquivo nos armazenamentos verificados.",
   },
 ];
+const missingImages = computed(() => route.meta.adminMissingImages === true);
 const images = computed(() => route.meta.adminImages === true);
 const pages = computed(() => route.meta.adminPages === true);
 const users = computed(() => route.meta.adminUsers === true);
@@ -188,7 +190,9 @@ watch(files, (enabled) => {
                 ? "Páginas"
                 : images
                   ? "Imagens"
-                  : "Administração"
+                  : missingImages
+                    ? "Imagens inexistentes"
+                    : "Administração"
         }}
       </h1>
       <p v-if="access === 'loading'" role="status">Verificando acesso…</p>
@@ -204,6 +208,7 @@ watch(files, (enabled) => {
       </p>
       <template v-else-if="api.state.user?.role === 'admin'">
         <AdminImagesView v-if="images" />
+        <AdminMissingImagesView v-else-if="missingImages" />
         <AdminPagesView v-else-if="pages" />
         <AdminUsersView v-else-if="users" />
         <ul v-else-if="!files" class="article-list">
