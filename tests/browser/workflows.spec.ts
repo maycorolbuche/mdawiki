@@ -412,3 +412,27 @@ test('o histórico abre o perfil público do autor', async ({ page }) => {
   await expect(page.getByText('Campinas — SP')).toBeVisible()
   await expect(page.getByText('02/01/1990')).toBeVisible()
 })
+
+test('administrators can remove a missing image with no revisions from the menu', async ({ page }) => {
+  let removed = false
+  await mock(page, (path, method, data) => {
+    if (path !== '/admin/non-existent-images') return {}
+    if (method === 'POST') {
+      expect(data).toEqual({ id: 21 })
+      removed = true
+      return { removed: true }
+    }
+    return { items: [{ id: 21, slug: 'Ausente', title: 'Ausente', revisions: 0 }], next_offset: null }
+  }, true, { ...user, NIVEL: 5, role: 'admin' } as typeof user & { role: string })
+  await page.goto('/a/')
+  await page.getByRole('main').getByRole('link', { name: 'Imagens inexistentes', exact: true }).click()
+  const row = page.getByRole('row').filter({ hasText: 'Ausente' })
+  page.once('dialog', dialog => dialog.dismiss())
+  await row.getByRole('button', { name: 'Remover' }).click()
+  expect(removed).toBe(false)
+  page.once('dialog', dialog => dialog.accept())
+  await row.getByRole('button', { name: 'Remover' }).click()
+  await expect(row).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Imagem “Ausente” removida.')
+  expect(removed).toBe(true)
+})

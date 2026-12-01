@@ -213,6 +213,7 @@ watch(files, (enabled) => {
         <AdminUsersView v-else-if="users" />
         <ul v-else-if="!files" class="article-list">
           <li><RouterLink to="/a/images">Imagens</RouterLink></li>
+          <li><RouterLink to="/a/non-existent-images">Imagens inexistentes</RouterLink></li>
           <li><RouterLink to="/a/pages">Páginas</RouterLink></li>
           <li><RouterLink to="/a/users">Usuários</RouterLink></li>
           <li><RouterLink to="/a/files">Arquivos de mídia</RouterLink></li>
