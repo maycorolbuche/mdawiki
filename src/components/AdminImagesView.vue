@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, onMounted, ref } from 'vue'
 import type { SessionClient } from '../services/session'
+import ImageGalleryDetails from './ImageGalleryDetails.vue'
 import type { Snapshot } from '../types/page'
 
 type Image = {
@@ -17,7 +18,6 @@ const failed = ref(new Set<string>())
 const pages = computed(() => result.value ? Math.max(1, Math.ceil(result.value.total / result.value.page_size)) : 1)
 const original = (image: Image) => snapshot.apiBaseUrl.replace(/\/$/, '') + '/v1/admin/images?original=' + encodeURIComponent(image.id)
 const title = (image: Image) => image.title || image.slug
-const size = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1, style: 'unit', unit: 'kilobyte' })
 
 async function load(page = 1) {
   loading.value = true
@@ -65,12 +65,10 @@ onMounted(() => { void load() })
           <div v-else class="image-tile bg-light text-body-secondary">Sem arquivo</div>
           <div class="card-body">
             <h2 class="h6 text-break">{{ title(image) }}</h2>
-            <dl class="small mb-2">
-              <div><dt class="d-inline">Tamanho</dt><dd class="d-inline ms-2">{{ image.size_bytes == null ? '—' : size.format(Number(image.size_bytes) / 1024) }}</dd></div>
-              <div><dt class="d-inline">Dimensões</dt><dd class="d-inline ms-2">{{ image.width && image.height ? image.width + ' × ' + image.height + ' px' : '—' }}</dd></div>
-              <div><dt class="d-inline">Formato</dt><dd class="d-inline ms-2">{{ image.extension?.toUpperCase() || '—' }}</dd></div>
+            <ImageGalleryDetails :size-bytes="image.size_bytes" :width="image.width" :height="image.height"
+              :extension="image.extension">
               <div><dt class="d-inline">Cadastro</dt><dd class="d-inline ms-2">{{ image.created_at?.slice(0, 10).split('-').reverse().join('/') || '—' }}</dd></div>
-            </dl>
+            </ImageGalleryDetails>
             <RouterLink v-if="image.is_public" :to="'/i/' + encodeURIComponent(image.slug)" target="_blank" rel="noopener">Abrir página pública</RouterLink>
             <span v-else class="small text-body-secondary">Imagem restrita</span>
           </div>
@@ -84,8 +82,3 @@ onMounted(() => { void load() })
     </nav>
   </template>
 </template>
-
-<style scoped>
-.image-tile { display: grid; place-items: center; aspect-ratio: 4 / 3; }
-.image-tile img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-</style>
