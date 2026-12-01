@@ -31,7 +31,11 @@ test('static article includes complete navigation and relation panels without Ja
   await page.locator('.menu-group').first().locator('summary').click()
   await expect(page.locator('.templ_especialidade_dbv tr').first()).toHaveCSS('background-color', 'rgb(30, 144, 255)')
   await expect(page.locator('.templ_especialidade_dbv tr').nth(1)).toHaveCSS('background-color', 'rgb(0, 191, 255)')
-  expect(await page.locator('.templ_especialidade_dbv').evaluate(el => Math.round(el.getBoundingClientRect().width))).toBeGreaterThan(800)
+  const tableFillsContent = await page.locator('.templ_especialidade_dbv').evaluate(table => {
+    const content = table.closest('.wiki-content')!
+    return Math.abs(table.getBoundingClientRect().width - content.clientWidth) <= 1
+  })
+  expect(tableFillsContent).toBe(true)
   expect(await page.locator('.article-card').evaluate(el => el.getBoundingClientRect().x)).toBeLessThan(await page.locator('.page-relations').evaluate(el => el.getBoundingClientRect().x))
   await page.screenshot({ path: 'test-results/legacy-desktop.png', fullPage: true })
   await context.close()
