@@ -122,12 +122,25 @@ test('history compares and restores an actual selected revision through API', as
 
 test('top search stays inside SPA and uses the new search endpoint', async ({ page }) => {
   let queried = false
-  await mock(page, path => { if (path === '/search') { queried = true; return { items: [{ id: 'flor', slug: 'Floricultura', title: 'Floricultura', description: 'Artigo encontrado.' }], next_offset: null } }; return { items: [], next_offset: null } })
+  const image = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22/%3E'
+  await mock(page, path => {
+    if (path !== '/search') return { items: [], next_offset: null }
+    queried = true
+    return { items: [
+      { id: 'flor', slug: 'Floricultura', title: 'Floricultura', description: 'Artigo encontrado sobre Floricultura.', image },
+      { id: 'jardim', slug: 'Jardim', title: 'Jardim', description: 'Uma referência à floricultura.' },
+    ], next_offset: null }
+  })
   await page.goto('/page%40Busca/')
-  await page.getByLabel('Localizar na MDAWiki').fill('Floricultura')
+  await page.getByLabel('Localizar na MDAWiki').fill('floricultura')
   await page.getByLabel('Localizar na MDAWiki').press('Enter')
-  await expect(page.locator('.directory-list')).toContainText('Artigo encontrado.')
-  await expect(page.getByRole('link', { name: 'Floricultura', exact: true })).toHaveAttribute('href', '/Floricultura/')
+  const results = page.locator('.directory-list')
+  const title = results.getByRole('link', { name: 'Floricultura', exact: true })
+  await expect(title).toHaveAttribute('href', '/Floricultura/')
+  await expect(title.locator('strong')).toHaveText('Floricultura')
+  await expect(results.locator('li').first().locator('p strong')).toHaveText('Floricultura')
+  await expect(results.locator('li').first().locator('img')).toHaveAttribute('src', image)
+  await expect(results.locator('li').last().locator('img')).toHaveCount(0)
   expect(queried).toBe(true)
   expect(new URL(page.url()).hostname).toBe('127.0.0.1')
 })
