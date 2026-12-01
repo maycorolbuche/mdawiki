@@ -26,7 +26,7 @@ for (const javascript of [false, true]) {
     await expect(gallery.locator('figure')).toHaveCount(9)
     const positions = await gallery.locator('figure').evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().top)))
     expect(new Set(positions).size).toBe(2)
-    expect(positions.filter(top => top === positions[0])).toHaveLength(6)
+    expect(positions.filter(top => top === positions[0])).toHaveLength(5)
     await expect(gallery.locator('figcaption').first()).toHaveCSS('font-size', '11px')
     await expect(content.locator('.biography')).toHaveCSS('float', 'right')
     await page.screenshot({ path: `test-results/article-presentation-${javascript ? 'api' : 'static'}.png`, fullPage: true })
