@@ -16,11 +16,6 @@
   border: 0;
 }
 
-.account-card {
-  max-width: 850px;
-  margin-inline: auto;
-}
-
 .account-fields {
   display: grid;
   gap: 18px;
@@ -475,8 +470,11 @@ summary:focus-visible {
 }
 
 .article-card {
+  width: 100%;
+  max-width: 850px;
   background: transparent;
   border: 0;
+  margin-inline: auto;
 }
 
 .article-toolbar {
@@ -688,9 +686,8 @@ summary:focus-visible {
 }
 
 .category-members {
-  margin: 30px -25px -28px;
-  padding: 20px 25px;
-  background: #fafafa;
+  margin: 0 -50px;
+  padding: 20px 50px 40px 50px;
   border-top: 1px solid #eee;
 }
 

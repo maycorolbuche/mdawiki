@@ -12,7 +12,11 @@ import {
 import { useRoute, useRouter } from "vue-router";
 import { ApiError, getPage } from "../services/api";
 import { cleanArticleParts } from "../services/content";
-import { RequestError, userRole, type SessionClient } from "../services/session";
+import {
+  RequestError,
+  userRole,
+  type SessionClient,
+} from "../services/session";
 import PageRelations from "./PageRelations.vue";
 import type { Page, Snapshot } from "../types/page";
 
@@ -59,7 +63,9 @@ const hasRelations = computed(
     ].some((links) => links?.length),
 );
 const reserved = computed(() => Array.from(slug.value).length === 1);
-const articlePath = computed(() => `/${encodeURIComponent(page.value?.slug || slug.value)}/`);
+const articlePath = computed(
+  () => `/${encodeURIComponent(page.value?.slug || slug.value)}/`,
+);
 function printArticle() {
   window.print();
 }
@@ -76,11 +82,17 @@ function restoreCachedPage() {
 }
 
 function updateShareImage(value: Page | null) {
-  document.head.querySelectorAll("[data-share-image]").forEach(tag => tag.remove());
+  document.head
+    .querySelectorAll("[data-share-image]")
+    .forEach((tag) => tag.remove());
   const image = value?.is_public === false ? null : value?.image;
   const tags = shareImageTags(image, value?.title || "");
-  document.querySelector('meta[name="twitter:card"]')
-    ?.setAttribute("content", tags["og:image"] ? "summary_large_image" : "summary");
+  document
+    .querySelector('meta[name="twitter:card"]')
+    ?.setAttribute(
+      "content",
+      tags["og:image"] ? "summary_large_image" : "summary",
+    );
   for (const [name, content] of Object.entries(tags)) {
     const tag = document.createElement("meta");
     tag.setAttribute(name.startsWith("og:") ? "property" : "name", name);
@@ -92,7 +104,9 @@ function updateShareImage(value: Page | null) {
 
 function updateMetadata(value: Page | null) {
   updateShareImage(value);
-  document.querySelector('meta[property="og:type"]')?.setAttribute("content", value ? "article" : "website");
+  document
+    .querySelector('meta[property="og:type"]')
+    ?.setAttribute("content", value ? "article" : "website");
   document.title = value
     ? `${value.title} — MDAWiki`
     : "Página não encontrada — MDAWiki";
@@ -140,10 +154,23 @@ async function refresh() {
     updateMetadata(value);
     if (value.slug !== requestedSlug) {
       session.articles.remove(requestedSlug);
-      await router.replace({ path: "/" + encodeURIComponent(value.slug) + "/", query: route.query, hash: route.hash });
-      if (controller !== request || requestedUser !== session.state.user?.ID || slug.value !== value.slug) return;
+      await router.replace({
+        path: "/" + encodeURIComponent(value.slug) + "/",
+        query: route.query,
+        hash: route.hash,
+      });
+      if (
+        controller !== request ||
+        requestedUser !== session.state.user?.ID ||
+        slug.value !== value.slug
+      )
+        return;
     }
-    if (!value.read_only && value.is_public !== false && lastVisited !== slug.value) {
+    if (
+      !value.read_only &&
+      value.is_public !== false &&
+      lastVisited !== slug.value
+    ) {
       lastVisited = slug.value;
       const visitedSlug = slug.value;
       void session
@@ -173,19 +200,30 @@ async function refresh() {
 
 async function updateArticle() {
   rebuildError.value = "";
-  if (!page.value || page.value.read_only || userRole(session.state.user) !== "admin") {
+  if (
+    !page.value ||
+    page.value.read_only ||
+    userRole(session.state.user) !== "admin"
+  ) {
     await refresh();
     return;
   }
   const target = slug.value;
   rebuilding.value = true;
   try {
-    await session.request("/pages/" + encodeURIComponent(target) + "/rebuild", "POST", {});
+    await session.request(
+      "/pages/" + encodeURIComponent(target) + "/rebuild",
+      "POST",
+      {},
+    );
     session.articles.remove(target);
     if (slug.value === target) await refresh();
   } catch (error) {
     if (slug.value === target) {
-      rebuildError.value = error instanceof Error ? error.message : "Não foi possível reprocessar a página.";
+      rebuildError.value =
+        error instanceof Error
+          ? error.message
+          : "Não foi possível reprocessar a página.";
     }
   } finally {
     rebuilding.value = false;
@@ -194,7 +232,10 @@ async function updateArticle() {
 
 watch(slug, () => {
   // Canonical replacement already has the response: keep it without a second fetch.
-  if (page.value?.slug === slug.value) { updateMetadata(page.value); return; }
+  if (page.value?.slug === slug.value) {
+    updateMetadata(page.value);
+    return;
+  }
   rebuildError.value = "";
   topicsExpanded.value = false;
   page.value = snapshot.page?.slug === slug.value ? snapshot.page : null;
@@ -224,7 +265,9 @@ watch(
 );
 onBeforeUnmount(() => {
   updateShareImage(null);
-  document.querySelector('meta[property="og:type"]')?.setAttribute("content", "website");
+  document
+    .querySelector('meta[property="og:type"]')
+    ?.setAttribute("content", "website");
   controller?.abort();
   controller = undefined;
 });
@@ -278,7 +321,14 @@ function followArticleLink(event: MouseEvent) {
   <div class="article-layout" :class="{ 'has-relations': hasRelations }">
     <article class="card article-card" :aria-busy="loading || rebuilding">
       <div class="article-toolbar">
-        <RouterLink v-if="!reserved && !page?.read_only && userRole(session.state.user) !== 'reader'" class="article-action" :to="articlePath + 'editar'"
+        <RouterLink
+          v-if="
+            !reserved &&
+            !page?.read_only &&
+            userRole(session.state.user) !== 'reader'
+          "
+          class="article-action"
+          :to="articlePath + 'editar'"
           ><i class="bi bi-pencil-fill" aria-hidden="true"></i>
           {{ page ? "Editar Página" : "Criar Página" }}</RouterLink
         >
@@ -289,7 +339,11 @@ function followArticleLink(event: MouseEvent) {
           ><i class="bi bi-clock-history" aria-hidden="true"></i> Histórico de
           Edições</RouterLink
         >
-        <button class="article-action" :disabled="loading || rebuilding" @click="updateArticle">
+        <button
+          class="article-action"
+          :disabled="loading || rebuilding"
+          @click="updateArticle"
+        >
           <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
           {{ loading || rebuilding ? "Atualizando…" : "Atualizar" }}
         </button>
@@ -298,7 +352,9 @@ function followArticleLink(event: MouseEvent) {
         </button>
       </div>
       <div class="article-body">
-        <div v-if="rebuildError" class="alert alert-warning" role="alert">{{ rebuildError }}</div>
+        <div v-if="rebuildError" class="alert alert-warning" role="alert">
+          {{ rebuildError }}
+        </div>
         <div v-if="failed" class="alert alert-warning" role="alert">
           Não foi possível consultar a versão atual.<span v-if="page">
             Exibindo o conteúdo publicado.</span
@@ -321,18 +377,31 @@ function followArticleLink(event: MouseEvent) {
             >
           </p>
           <div v-if="articleContent.biography" class="article-with-biography">
-            <div class="wiki-content" @click="followArticleLink" v-html="articleContent.html" />
-            <aside class="article-biography wiki-content"
-              aria-label="Biografia" @click="followArticleLink" v-html="articleContent.biography" />
+            <div
+              class="wiki-content"
+              @click="followArticleLink"
+              v-html="articleContent.html"
+            />
+            <aside
+              class="article-biography wiki-content"
+              aria-label="Biografia"
+              @click="followArticleLink"
+              v-html="articleContent.biography"
+            />
           </div>
-          <div v-else class="wiki-content" @click="followArticleLink" v-html="articleContent.html" />
+          <div
+            v-else
+            class="wiki-content"
+            @click="followArticleLink"
+            v-html="articleContent.html"
+          />
           <section
             v-if="page.category_members?.length"
             class="category-members"
           >
             <h2>
               Páginas nesta Categoria
-              <span class="badge text-bg-info">{{
+              <span class="badge text-bg-secondary">{{
                 page.category_members.length
               }}</span>
             </h2>
@@ -348,7 +417,10 @@ function followArticleLink(event: MouseEvent) {
         <template v-else-if="missing">
           <h1>Página não encontrada</h1>
           <p>Este artigo não existe ou não está disponível.</p>
-          <div v-if="!reserved && userRole(session.state.user) !== 'reader'" class="text-center mt-4">
+          <div
+            v-if="!reserved && userRole(session.state.user) !== 'reader'"
+            class="text-center mt-4"
+          >
             <RouterLink class="btn btn-primary" :to="articlePath + 'editar'">
               <i class="bi bi-pencil-fill" aria-hidden="true"></i> Criar Página
             </RouterLink>
