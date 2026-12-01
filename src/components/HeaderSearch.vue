@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import SearchHighlight from './SearchHighlight.vue'
 import type { Snapshot } from '../types/page'
 type Suggestion = { id: string; slug: string; title: string }
 const snapshot = inject<Snapshot>('snapshot')!
@@ -31,36 +32,6 @@ function lookup(value: string) {
     finally { clearTimeout(timeout); if (controller === request) loading.value = false }
   }, 250)
 }
-function fold(value: string) {
-  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-}
-
-function titleParts(title: string) {
-  const query = fold(term.value.trim())
-  const parts: { text: string; match: boolean }[] = []
-  if (!query) return [{ text: title, match: false }]
-
-  let foldedTitle = ''
-  const starts: number[] = [], ends: number[] = []
-  for (const group of title.matchAll(/\P{M}\p{M}*|\p{M}+/gu)) {
-    const foldedGroup = fold(group[0])
-    for (let i = 0; i < foldedGroup.length; i++) {
-      starts.push(group.index)
-      ends.push(group.index + group[0].length)
-    }
-    foldedTitle += foldedGroup
-  }
-
-  let cursor = 0
-  for (let index = foldedTitle.indexOf(query); index !== -1; index = foldedTitle.indexOf(query, index + query.length)) {
-    const start = starts[index], end = ends[index + query.length - 1]
-    if (start > cursor) parts.push({ text: title.slice(cursor, start), match: false })
-    parts.push({ text: title.slice(start, end), match: true })
-    cursor = end
-  }
-  if (cursor < title.length) parts.push({ text: title.slice(cursor), match: false })
-  return parts
-}
 watch(term, lookup)
 function show() { if (term.value.trim().length >= 2) { expanded.value = true; if (!items.value.length) lookup(term.value) } }
 function submit() { const query = term.value.trim(); close(); if (query) void router.push({ path: '/p/busca', query: { q: query } }) }
@@ -86,7 +57,7 @@ onBeforeUnmount(cancel)
       <p v-else-if="failed" class="search-message" role="status">Não foi possível carregar as sugestões. Pressione Enter para a busca completa.</p>
       <p v-else-if="!items.length" class="search-message" role="status">Nenhum resultado encontrado.</p>
       <ul id="search-suggestions" role="listbox" aria-label="Sugestões de páginas">
-        <li v-for="(item, index) in items" :key="item.id || item.slug" role="presentation"><RouterLink :id="`search-result-${index}`" role="option" :aria-selected="false" :to="`/${encodeURIComponent(item.slug)}/`" @click="close" @keydown.down.prevent="focusOption(1, $event)" @keydown.up.prevent="focusOption(-1, $event)"><i class="bi bi-file-earmark-text" aria-hidden="true" /><span><template v-for="(part, partIndex) in titleParts(item.title)" :key="partIndex"><strong v-if="part.match">{{ part.text }}</strong><template v-else>{{ part.text }}</template></template></span></RouterLink></li>
+        <li v-for="(item, index) in items" :key="item.id || item.slug" role="presentation"><RouterLink :id="`search-result-${index}`" role="option" :aria-selected="false" :to="`/${encodeURIComponent(item.slug)}/`" @click="close" @keydown.down.prevent="focusOption(1, $event)" @keydown.up.prevent="focusOption(-1, $event)"><i class="bi bi-file-earmark-text" aria-hidden="true" /><SearchHighlight :text="item.title" :term="term" /></RouterLink></li>
       </ul>
       <button class="search-all" type="submit"><i class="bi bi-search" aria-hidden="true" /> Busca completa por “{{ term.trim() }}”</button>
     </div>

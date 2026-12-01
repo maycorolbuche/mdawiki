@@ -113,6 +113,11 @@
   margin: 6px 0 0;
 }
 
+.search-result-image {
+  flex-shrink: 0;
+  object-fit: contain;
+}
+
 .statistics-list {
   display: grid;
   grid-template-columns: 1fr 1fr;
