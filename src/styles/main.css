@@ -930,12 +930,21 @@ summary:focus-visible {
   .page-relations,
   .skip-link,
   .study-material,
-  .category-members {
+  .category-members,
+  .article-topics {
     display: none !important;
   }
 
   body {
     background: #fff;
+  }
+
+  a {
+    color: initial !important;
+  }
+
+  a.text-danger {
+    color: initial !important;
   }
 
   .main-content {
