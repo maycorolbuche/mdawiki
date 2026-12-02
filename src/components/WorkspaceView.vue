@@ -17,6 +17,7 @@ import { RequestError, userRole, type SessionClient } from "../services/session"
 import CategoryEditor from "./CategoryEditor.vue";
 import AuthorAvatar from "./AuthorAvatar.vue";
 import PageTemplateEditor from "./PageTemplateEditor.vue";
+import PageRedirectEditor from "./PageRedirectEditor.vue";
 import { describeTemplate, templateLabels, type PageTemplate } from "../services/page-templates";
 import RevisionComparison from "./RevisionComparison.vue";
 import RevisionMetadata from "./RevisionMetadata.vue";
@@ -106,12 +107,15 @@ type Category = { slug?: string; title: string };
 const categories = ref<Category[]>([]);
 const categoryOptions = ref<Category[] | null>(null);
 const templates = ref<PageTemplate[] | null>(null);
+const redirectSlug = ref<string | null>(null);
+const originalRedirect = ref<string | null>(null);
+const supportsRedirect = ref(false);
 const originalTemplates = ref("null");
 const originalCategories = ref<Category[]>(categories.value);
 const categoryEditor = ref<InstanceType<typeof CategoryEditor>>();
 const dirty = computed(
   () => source.value !== original.value || title.value !== originalTitle.value || categories.value !== originalCategories.value
-    || JSON.stringify(templates.value) !== originalTemplates.value,
+    || JSON.stringify(templates.value) !== originalTemplates.value || redirectSlug.value !== originalRedirect.value,
 );
 const historyCategories = computed(() => revisions.value.map((revision, index) => {
   const current: RevisionCategory[] | undefined = revision.categories;
@@ -181,6 +185,8 @@ async function load() {
       categories.value = originalCategories.value = data.categories ?? [];
       categoryOptions.value = data.category_options ?? null;
       templates.value = data.templates ?? null;
+      supportsRedirect.value = Object.hasOwn(data, "redirect_slug");
+      redirectSlug.value = originalRedirect.value = data.redirect_slug ?? null;
       originalTemplates.value = JSON.stringify(templates.value);
       source.value = data.source;
       original.value = data.source;
@@ -218,7 +224,7 @@ async function save() {
   categoryEditor.value?.commit();
   await persist(source.value);
 }
-async function persist(nextSource: string, nextTemplates = templates.value): Promise<boolean> {
+async function persist(nextSource: string, nextTemplates = templates.value, nextRedirect = redirectSlug.value): Promise<boolean> {
   busy.value = true;
   error.value = "";
   saveNotice.value = "";
@@ -229,6 +235,8 @@ async function persist(nextSource: string, nextTemplates = templates.value): Pro
       ...(!media.value && categoryOptions.value !== null
         ? { categories: categories.value.map((category) => category.slug || category.title) }
         : {}),
+      ...(supportsRedirect.value && (nextRedirect !== originalRedirect.value || !/\{\{\{Redirecionar:/i.test(nextSource))
+        ? { redirect_slug: nextRedirect } : {}),
       ...(nextTemplates === null ? {} : { templates: nextTemplates }),
       base_version: version.value,
     });
@@ -238,6 +246,7 @@ async function persist(nextSource: string, nextTemplates = templates.value): Pro
     originalCategories.value = categories.value;
     templates.value = nextTemplates;
     originalTemplates.value = JSON.stringify(nextTemplates);
+    redirectSlug.value = originalRedirect.value = nextRedirect;
     if (result.unchanged === true) {
       version.value = result.base_version;
       saveNotice.value =
@@ -260,7 +269,7 @@ function confirmDelete() {
 }
 async function deletePage() {
   if (busy.value) return;
-  if (await persist("", templates.value === null ? null : [])) closeModal();
+  if (await persist("", templates.value === null ? null : [], null)) closeModal();
 }
 async function more() {
   busy.value = true;
@@ -570,6 +579,7 @@ async function removeImage() {
     <aside v-if="showEditorSidebar" class="page-relations" aria-label="Opções de edição">
       <CategoryEditor v-if="categoryOptions" ref="categoryEditor" v-model="categories"
         :options="categoryOptions" :disabled="busy" />
+      <PageRedirectEditor v-if="supportsRedirect" v-model="redirectSlug" :source-slug="slug" :disabled="busy" />
       <PageTemplateEditor v-if="templates" v-model="templates" :disabled="busy" />
     </aside>
   </div>
@@ -633,6 +643,7 @@ async function removeImage() {
     />
     <template v-else-if="selected"
       ><RevisionMetadata :revision="selected" />
+      <p v-if="selected.redirect_slug"><strong>Redirecionar para:</strong> {{ selected.redirect_slug }}</p>
       <template v-if="selected.categories">
         <h3 class="h6">Categorias</h3>
         <ul v-if="selected.categories.length">
