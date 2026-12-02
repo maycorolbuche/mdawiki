@@ -955,6 +955,7 @@ summary:focus-visible {
   .study-material,
   .category-members,
   .disambiguation-note,
+  .redirect-origin-note,
   .article-topics {
     display: none !important;
   }

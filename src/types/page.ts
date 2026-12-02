@@ -13,6 +13,7 @@ export interface Page {
   is_public?: boolean
   read_only?: boolean
   redirect_slug?: string | null
+  redirect_title?: string | null
   image_usage?: PageLink[]
   categories?: PageLink[]
   mentions?: PageLink[]

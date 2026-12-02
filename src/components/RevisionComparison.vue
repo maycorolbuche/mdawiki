@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import RevisionMetadata from './RevisionMetadata.vue'
 type Category = { key: string; title: string }
 import { describeTemplate, templateLabels, type PageTemplate } from "../services/page-templates"
-type RevisionInfo = { templates?: PageTemplate[]; categories?: Category[]; author?: string | null; author_photo?: string | null; created_at?: string | null }
+type RevisionInfo = { redirect_slug?: string | null; templates?: PageTemplate[]; categories?: Category[]; author?: string | null; author_photo?: string | null; created_at?: string | null }
 import { splitRevisionDiff, type DiffPart } from '../services/revision-diff'
 const props = defineProps<{ changes: DiffPart[]; older: number | null; newer: number | null; olderRevision?: RevisionInfo; newerRevision?: RevisionInfo }>()
 const mode = ref('split')
@@ -39,6 +39,11 @@ const templateChanges = computed(() => {
     <section aria-label="Dados da revisão anterior"><strong>Anterior — Revisão {{ older }}</strong><RevisionMetadata :revision="olderRevision" /></section>
     <section aria-label="Dados da revisão nova"><strong>Nova — Revisão {{ newer }}</strong><RevisionMetadata :revision="newerRevision" /></section>
   </div>
+  <section v-if="olderRevision?.redirect_slug !== newerRevision?.redirect_slug" class="mb-3">
+    <h3 class="h6">Redirecionamento</h3>
+    <p class="mb-0">Anterior: {{ olderRevision?.redirect_slug || 'Nenhum' }}</p>
+    <p class="mb-0">Novo: {{ newerRevision?.redirect_slug || 'Nenhum' }}</p>
+  </section>
   <section v-if="categoryColumns.some(column => column.items)" class="mb-3" aria-labelledby="revision-categories-heading">
     <h3 id="revision-categories-heading" class="h6">Categorias</h3>
     <div class="comparison-metadata">

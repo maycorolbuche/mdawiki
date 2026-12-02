@@ -94,3 +94,24 @@ test('biography appears beside the text inside the article', async ({ page }) =>
     element.getBoundingClientRect().left >= element.previousElementSibling!.getBoundingClientRect().right,
   )).toBe(true)
 })
+
+test('redirects identify their origin on screen and can be opened without redirecting', async ({ page }) => {
+  const origin = { ...article, slug: 'Uniforme-Oficial', title: 'Uniforme Oficial',
+    redirect_slug: article.slug, redirect_title: article.title }
+  await page.route('http://127.0.0.1:8080/**', route => route.fulfill({ headers, json: {
+    data: route.request().url().endsWith('/Uniforme-Oficial') ? origin : article,
+  } }))
+  await page.goto('/Uniforme-Oficial/')
+  const note = page.locator('.redirect-origin-note')
+  await expect(note).toContainText('Redirecionado de')
+  const originLink = note.getByRole('link', { name: 'Uniforme Oficial' })
+  await expect(originLink).toHaveAttribute('href', '/Uniforme-Oficial/?redirect=no')
+  await page.emulateMedia({ media: 'print' })
+  await expect(note).toBeHidden()
+  await page.emulateMedia({ media: 'screen' })
+  await originLink.click()
+  await expect(page.getByRole('heading', { name: 'Uniforme Oficial', exact: true })).toBeVisible()
+  await expect(page.getByText('Esta página é um redirecionamento para')).toBeVisible()
+  await page.getByText('Esta página é um redirecionamento para').getByRole('link', { name: article.title }).click()
+  await expect(note).toHaveCount(0)
+})

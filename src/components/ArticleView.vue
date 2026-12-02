@@ -71,6 +71,9 @@ function printArticle() {
 }
 let controller: AbortController | undefined;
 let mounted = false;
+const bypassRedirect = computed(() => route.query.redirect === "no");
+const redirectedFrom = ref<{ slug: string; title: string }>();
+let expectedRedirectSlug: string | undefined;
 let redirects = 0;
 let lastVisited = "";
 
@@ -142,9 +145,11 @@ async function refresh() {
       : await getPage(snapshot.apiBaseUrl, requestedSlug, request.signal);
     if (controller !== request || requestedUser !== session.state.user?.ID)
       return;
-    if (value.redirect_slug && value.redirect_slug !== slug.value) {
+    if (!bypassRedirect.value && value.redirect_slug && value.redirect_slug !== value.slug) {
       session.articles.remove(requestedSlug);
       if (++redirects > 8) throw new Error("Redirecionamento circular.");
+      redirectedFrom.value ??= { slug: value.slug, title: value.title };
+      expectedRedirectSlug = value.redirect_slug;
       await router.replace("/" + encodeURIComponent(value.redirect_slug) + "/");
       return;
     }
@@ -230,7 +235,15 @@ async function updateArticle() {
   }
 }
 
+watch(bypassRedirect, () => {
+  if (mounted) void refresh();
+});
 watch(slug, () => {
+  if (slug.value !== expectedRedirectSlug) {
+    redirectedFrom.value = undefined;
+    redirects = 0;
+  }
+  expectedRedirectSlug = undefined;
   // Canonical replacement already has the response: keep it without a second fetch.
   if (page.value?.slug === slug.value) {
     updateMetadata(page.value);
@@ -367,6 +380,12 @@ function followArticleLink(event: MouseEvent) {
           <h1 :class="{ 'has-study-material': studyMaterial }">
             {{ page.title }}
           </h1>
+          <p v-if="redirectedFrom && !bypassRedirect" class="redirect-origin-note">
+            Redirecionado de
+            <RouterLink :to="{ path: '/' + encodeURIComponent(redirectedFrom.slug) + '/', query: { redirect: 'no' } }">
+              {{ redirectedFrom.title }}
+            </RouterLink>
+          </p>
           <p v-if="page.disambiguations?.length" class="disambiguation-note">
             <strong>Nota:</strong> Para outros significados, veja
             <template v-for="(group, index) in page.disambiguations" :key="group.slug">
@@ -383,7 +402,13 @@ function followArticleLink(event: MouseEvent) {
               >{{ studyMaterial }}</a
             >
           </p>
-          <div v-if="articleContent.biography" class="article-with-biography">
+          <p v-if="bypassRedirect && page.redirect_slug">
+            Esta página é um redirecionamento para
+            <RouterLink :to="'/' + encodeURIComponent(page.redirect_slug) + '/'">
+              {{ page.redirect_title || page.redirect_slug.replaceAll('-', ' ') }}
+            </RouterLink>.
+          </p>
+          <div v-else-if="articleContent.biography" class="article-with-biography">
             <div
               class="wiki-content"
               @click="followArticleLink"
