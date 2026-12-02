@@ -126,10 +126,10 @@ const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', c
           <RouterLink :to="rowPath({ slug: row.redirect_slug || row.slug })">
             <SearchHighlight :text="row.redirect_title || row.title" :term="searchTerm" />
           </RouterLink>
-          <template v-if="row.redirect_slug">
+          <small v-if="row.redirect_slug">
             (<RouterLink :to="{ path: rowPath(row), query: { redirect: 'no' } }"><SearchHighlight
               :text="row.title" :term="searchTerm" /></RouterLink>)
-          </template>
+          </small>
           <p v-if="row.description"><SearchHighlight :text="row.description" :term="searchTerm" /></p>
         </div>
       </li>
