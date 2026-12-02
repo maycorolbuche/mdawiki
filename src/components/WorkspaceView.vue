@@ -93,7 +93,7 @@ async function showRevision(revision: any) {
   modal.value = "revision";
   previewHtml.value = "";
   previewError.value = "";
-  if (!revision.format || media.value) return;
+  if (media.value || revision.id == null) return;
   const generation = ++previewGeneration;
   previewBusy.value = true;
   try {
@@ -510,7 +510,7 @@ async function removeImage() {
                         :aria-label="`Versão nova ${r.id}`"
                       />
                     </td>
-                    <td>{{ r.id }} <small v-if="r.format === 'markdown'" class="text-muted">Markdown</small></td>
+                    <td>{{ r.id }}</td>
                     <td>
                       <span class="history-author">
                         <AuthorAvatar :photo="r.author_photo" />
@@ -651,9 +651,6 @@ async function removeImage() {
       /></template>
     </template>
     <template v-else-if="modal === 'compare'">
-      <p v-if="olderRevision?.format && newerRevision?.format && olderRevision.format !== newerRevision.format" class="text-muted">
-        As revisões usam formatos diferentes. A comparação mostra o código original de cada uma.
-      </p>
       <RevisionComparison
         :changes="changes"
         :older="older"
