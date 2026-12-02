@@ -389,3 +389,21 @@ test("the editor saves one card of each template type and repeatable positions",
     { template: "pathfinder_honor", meta: { origin_institution: "Divisão Sul do Pacífico" } },
   ]);
 });
+
+test("Markdown editor indents alphabetical requirements and sends the format to the API", async ({ page }) => {
+  const writes = await setup(page, { format: "markdown", source: "1. Primeiro\n2. Segundo" });
+  await page.goto("/Teste/editar");
+  const editor = page.getByLabel("Código Markdown");
+  await expect(editor).toBeVisible();
+  await editor.press("Control+End");
+  await page.getByRole("button", { name: "Lista alfabética" }).click();
+  await page.keyboard.insertText("Subitem");
+  await editor.press("Enter");
+  await page.keyboard.insertText("Próximo");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page).toHaveURL(/\/Teste\/$/);
+  expect(writes[0]?.body).toMatchObject({
+    format: "markdown",
+    source: "1. Primeiro\n2. Segundo\n   a. Subitem\n   b. Próximo",
+  });
+});

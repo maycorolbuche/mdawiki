@@ -46,3 +46,16 @@
 .wiki-content .article-topics .topic-list > li::before { content: counter(topic) '. '; }
 .wiki-content .article-topics > .panel-body > ol { margin-bottom: 10px; }
 .wiki-content :is(h2, h3, h4, h5, h6) { scroll-margin-top: 75px; }
+
+.wiki-content .wiki-image {
+  display: inline-flex;
+  flex-direction: column;
+  max-width: 100%;
+}
+
+.wiki-content .wiki-image img { max-width: 100%; height: auto; }
+.wiki-content .wiki-image-left { float: left; margin: 0 .75rem .5rem 0; }
+.wiki-content .wiki-image-right { float: right; margin: 0 0 .5rem .75rem; }
+.wiki-content .wiki-image-center { display: flex; align-items: center; }
+.wiki-content .wiki-image-caption { font-size: .875em; }
+.wiki-content .wiki-gallery { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
