@@ -85,3 +85,15 @@
   height: 4.5rem;
   object-fit: contain;
 }
+
+/* Markdown tables have a header and no legacy layout class. */
+.wiki-content table:not([class]):has(> thead) {
+  width: 100%;
+  overflow-wrap: break-word;
+}
+
+.wiki-content table:not([class]):has(> thead) > :is(thead, tbody) > tr > :is(th, td) {
+  padding: .5rem;
+  border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+  vertical-align: top;
+}
