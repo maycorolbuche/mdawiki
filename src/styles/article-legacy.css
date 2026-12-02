@@ -1,5 +1,6 @@
 /* Article presentation from mdawiki-site/page_inc_header.php and @lib/estilo.css.
    Keep it inside wiki-content so it also applies to previews, without changing menus. */
+.wiki-content ul { list-style-type: square; }
 .wiki-content :is(ol, ul) > li::marker { font-weight: 700; }
 .wiki-content .imagens { display: flex; flex-wrap: wrap; justify-content: center; }
 .wiki-content figure { margin: 15px; }
