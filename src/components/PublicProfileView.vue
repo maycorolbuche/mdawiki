@@ -149,7 +149,11 @@ if (!import.meta.env.SSR) {
   color: #fff;
   background: linear-gradient(120deg, #253951, #365675);
 }
-.profile-header h1 { color: inherit; overflow-wrap: anywhere; }
+.profile-header h1 {
+  color: inherit;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
 .profile-avatar {
   width: 104px;
   height: 104px;
