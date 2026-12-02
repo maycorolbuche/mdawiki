@@ -59,3 +59,20 @@ test('public lists show video thumbnails and mark missing destinations', async (
     await expect(link).toHaveClass(/text-danger/)
   }
 })
+
+test('redirect list links to the origin without redirecting, and to the destination', async ({ page }) => {
+  await page.route('http://127.0.0.1:8080/**', route => route.fulfill({
+    headers: {
+      'access-control-allow-origin': 'http://127.0.0.1:4173',
+      'access-control-allow-credentials': 'true',
+    },
+    json: { data: new URL(route.request().url()).searchParams.get('type') === 'redirecionamentos'
+      ? { items: [{ id: 1, slug: 'A1', title: 'A1', destination: 'Emblema-A1', destination_title: 'Emblema A1' }], next_offset: null }
+      : { user: null, csrf_token: 'test' } },
+  }))
+  await page.goto('/l/')
+  const main = page.getByRole('main')
+  await main.getByRole('link', { name: 'Redirecionamentos', exact: true }).click()
+  await expect(main.getByRole('link', { name: 'A1', exact: true })).toHaveAttribute('href', '/A1/?redirect=no')
+  await expect(main.getByRole('link', { name: 'Emblema A1', exact: true })).toHaveAttribute('href', '/Emblema-A1/')
+})
