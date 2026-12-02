@@ -367,6 +367,13 @@ function followArticleLink(event: MouseEvent) {
           <h1 :class="{ 'has-study-material': studyMaterial }">
             {{ page.title }}
           </h1>
+          <p v-if="page.disambiguations?.length" class="disambiguation-note">
+            <strong>Nota:</strong> Para outros significados, veja
+            <template v-for="(group, index) in page.disambiguations" :key="group.slug">
+              <span v-if="index > 0">{{ index === page.disambiguations.length - 1 ? ' e ' : ', ' }}</span><RouterLink
+                :to="'/d/' + encodeURIComponent(group.slug)">{{ group.name }} (desambiguação)</RouterLink>
+            </template>.
+          </p>
           <p v-if="studyMaterial" class="study-material">
             Material de apoio para estudos:
             <a
@@ -405,7 +412,7 @@ function followArticleLink(event: MouseEvent) {
                 page.category_members.length
               }}</span>
             </h2>
-            <ul class="article-list">
+            <ul class="article-list" type="square">
               <li v-for="member in page.category_members" :key="member.id">
                 <RouterLink :to="`/${encodeURIComponent(member.slug)}/`">{{
                   member.title

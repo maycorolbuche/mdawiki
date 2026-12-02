@@ -2,6 +2,7 @@
 import { computed, inject, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AdminMissingImagesView from "./AdminMissingImagesView.vue";
+import AdminDisambiguationsView from "./AdminDisambiguationsView.vue";
 import AdminImagesView from "./AdminImagesView.vue";
 import AdminPagesView from "./AdminPagesView.vue";
 import AdminUsersView from "./AdminUsersView.vue";
@@ -55,6 +56,7 @@ const sections: { id: Group; label: string; help: string }[] = [
     help: "Referências sem arquivo nos armazenamentos verificados.",
   },
 ];
+const disambiguations = computed(() => route.meta.adminDisambiguations === true);
 const missingImages = computed(() => route.meta.adminMissingImages === true);
 const images = computed(() => route.meta.adminImages === true);
 const pages = computed(() => route.meta.adminPages === true);
@@ -192,7 +194,7 @@ watch(files, (enabled) => {
                   ? "Imagens"
                   : missingImages
                     ? "Imagens inexistentes"
-                    : "Administração"
+                    : disambiguations ? "Desambiguações" : "Administração"
         }}
       </h1>
       <p v-if="access === 'loading'" role="status">Verificando acesso…</p>
@@ -210,11 +212,13 @@ watch(files, (enabled) => {
         <AdminImagesView v-if="images" />
         <AdminMissingImagesView v-else-if="missingImages" />
         <AdminPagesView v-else-if="pages" />
+        <AdminDisambiguationsView v-else-if="disambiguations" />
         <AdminUsersView v-else-if="users" />
         <ul v-else-if="!files" class="article-list">
           <li><RouterLink to="/a/images">Imagens</RouterLink></li>
           <li><RouterLink to="/a/non-existent-images">Imagens inexistentes</RouterLink></li>
           <li><RouterLink to="/a/pages">Páginas</RouterLink></li>
+          <li><RouterLink to="/a/disambiguations">Desambiguações</RouterLink></li>
           <li><RouterLink to="/a/users">Usuários</RouterLink></li>
           <li><RouterLink to="/a/files">Arquivos de mídia</RouterLink></li>
         </ul>

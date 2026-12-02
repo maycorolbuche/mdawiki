@@ -102,6 +102,21 @@ export function cleanArticleParts(html: string, topicsExpanded = false, separate
     ALLOW_ARIA_ATTR: false,
     RETURN_DOM: true,
   }) as HTMLElement
+  // In legacy Mais Links blocks only the first line can be a disambiguation note.
+  for (const block of body.querySelectorAll('.maislinks')) {
+    const label = block.firstElementChild
+    if (label?.tagName !== 'STRONG' || label.textContent?.trim() !== 'Nota:'
+      || !/^\s*Para outros significados, veja\b/i.test(label.nextSibling?.textContent ?? '')) continue
+
+    const end = [...block.children].find(child => child.tagName === 'BR')
+    if (!end) continue
+    const range = body.ownerDocument.createRange()
+    range.setStartBefore(label)
+    range.setEndAfter(end)
+    const note = body.ownerDocument.createElement('span')
+    note.className = 'disambiguation-note'
+    range.surroundContents(note)
+  }
   // Legacy biography blocks already float at their original position.
   const biographies = separateBiography ? [...body.querySelectorAll('div.biography:not(.br-a)')] : []
   const biography = biographies.map(card => card.outerHTML).join('')

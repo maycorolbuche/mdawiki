@@ -12,6 +12,7 @@ const AccountView = () => import('./components/AccountView.vue')
 const PublicProfileView = () => import('./components/PublicProfileView.vue')
 const ImageView = () => import('./components/ImageView.vue')
 const WorkspaceView = () => import('./components/WorkspaceView.vue')
+const DisambiguationView = () => import('./components/DisambiguationView.vue')
 const DirectoryView = () => import('./components/DirectoryView.vue')
 
 export function createApplication(snapshot: Snapshot, server = false, hydrate = true) {
@@ -44,6 +45,8 @@ export function createApplication(snapshot: Snapshot, server = false, hydrate = 
       { path: '/a/images', component: AdminView, meta: { adminImages: true } },
       { path: '/a/pages', component: AdminView, meta: { adminPages: true } },
       { path: '/a/users', component: AdminView, meta: { adminUsers: true } },
+      { path: '/a/disambiguations', component: AdminView, meta: { adminDisambiguations: true } },
+      { path: '/d/:slug', component: DisambiguationView },
       { path: '/a/files', component: AdminView, meta: { adminFiles: true } },
       { path: '/u/:publicId', component: PublicProfileView },
       { path: '/i/:slug', component: ImageView },
