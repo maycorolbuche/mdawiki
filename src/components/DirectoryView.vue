@@ -123,7 +123,13 @@ const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', c
         <img v-if="row.image && !failedThumbnails.has(String(row.id))" :src="row.image" alt="" width="80" height="80"
           class="search-result-image" loading="lazy" decoding="async" @error="failedThumbnails.add(String(row.id))">
         <div class="text-break">
-          <RouterLink :to="rowPath(row)"><SearchHighlight :text="row.title" :term="searchTerm" /></RouterLink>
+          <RouterLink :to="rowPath({ slug: row.redirect_slug || row.slug })">
+            <SearchHighlight :text="row.redirect_title || row.title" :term="searchTerm" />
+          </RouterLink>
+          <template v-if="row.redirect_slug">
+            (<RouterLink :to="{ path: rowPath(row), query: { redirect: 'no' } }"><SearchHighlight
+              :text="row.title" :term="searchTerm" /></RouterLink>)
+          </template>
           <p v-if="row.description"><SearchHighlight :text="row.description" :term="searchTerm" /></p>
         </div>
       </li>
