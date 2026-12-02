@@ -1205,8 +1205,7 @@ summary:focus-visible {
 }
 
 .legacy-edit-badge {
-  display: inline-block;
-  padding: 5px 8px;
+  padding: 4px 10px;
   border-radius: 3px;
   background: #ddd;
   color: #777;
