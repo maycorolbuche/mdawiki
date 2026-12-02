@@ -954,6 +954,7 @@ summary:focus-visible {
   .skip-link,
   .study-material,
   .category-members,
+  .disambiguation-note,
   .article-topics {
     display: none !important;
   }
