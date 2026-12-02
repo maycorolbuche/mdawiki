@@ -34,7 +34,7 @@ export function createApplication(snapshot: Snapshot, server = false, hydrate = 
       { path: '/@Listas', redirect: '/l' },
       ...publicLists.map(list => ({ path: `/@${list.legacy}`, redirect: `/l/${list.slug}` })),
       { path: '/p/criar', component: DirectoryView, meta: { action: 'create' } },
-      ...[['Documentação','documentacao'],['Redirecionamentos','redirecionamentos'],['Imagens_sem_Página','imagens_sem_pagina']].map(([path, catalogType]) => ({ path: `/@${path}`, component: DirectoryView, meta: { action: 'catalog', catalogType } })),
+      ...[['Documentação','documentacao'],['Imagens_sem_Página','imagens_sem_pagina']].map(([path, catalogType]) => ({ path: `/@${path}`, component: DirectoryView, meta: { action: 'catalog', catalogType } })),
       { path: '/p/estatisticas', component: DirectoryView, meta: { action: 'statistics' } },
       { path: '/p/usuarios', component: DirectoryView, meta: { action: 'users' } },
       { path: '/p/atualizar', component: DirectoryView, meta: { action: 'rebuild' } },

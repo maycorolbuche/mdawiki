@@ -103,7 +103,12 @@ const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', c
       </div>
       <ul v-else class="article-list">
         <li v-for="row in rows" :key="row.id">
-          <RouterLink :to="rowPath(row)" :class="{ 'text-danger': missingLinks }">{{ row.title }}</RouterLink>
+          <template v-if="type === 'redirecionamentos'">
+            <RouterLink :to="{ path: rowPath(row), query: { redirect: 'no' } }">{{ row.title }}</RouterLink>
+            para
+            <RouterLink :to="rowPath({ slug: row.destination })">{{ row.destination_title || row.destination }}</RouterLink>
+          </template>
+          <RouterLink v-else :to="rowPath(row)" :class="{ 'text-danger': missingLinks }">{{ row.title }}</RouterLink>
         </li>
       </ul>
     </template>
