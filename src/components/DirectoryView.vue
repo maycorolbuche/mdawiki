@@ -126,7 +126,7 @@ const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', c
           <RouterLink :to="rowPath({ slug: row.redirect_slug || row.slug })">
             <SearchHighlight :text="row.redirect_title || row.title" :term="searchTerm" />
           </RouterLink>
-          <small v-if="row.redirect_slug">
+          <small v-if="row.redirect_slug" class="redirect-search-origin">
             (<RouterLink :to="{ path: rowPath(row), query: { redirect: 'no' } }"><SearchHighlight
               :text="row.title" :term="searchTerm" /></RouterLink>)
           </small>
@@ -141,3 +141,9 @@ const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', c
     <div v-if="selected" class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="user-detail-title" @keydown.esc="selected = null"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h2 id="user-detail-title" class="modal-title fs-5">{{ selected.NOME }}</h2><button class="btn-close" aria-label="Fechar" @click="selected = null" /></div><div class="modal-body"><img v-if="selected.photo" :src="selected.photo" class="profile-photo" alt="Foto do usuário"><dl><template v-for="(value, key) in selected" :key="key"><template v-if="key !== 'photo'"><dt>{{ key }}</dt><dd>{{ value }}</dd></template></template></dl></div><div class="modal-footer"><button class="btn btn-secondary" @click="selected = null">Fechar</button></div></div></div></div><div v-if="selected" class="modal-backdrop show" />
   </div></section>
 </template>
+
+<style scoped>
+.redirect-search-origin a {
+  font-size: inherit;
+}
+</style>
