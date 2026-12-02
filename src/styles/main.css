@@ -722,6 +722,11 @@ summary:focus-visible {
   break-inside: avoid;
 }
 
+.category-members .article-list li {
+  margin-bottom: 0;
+  line-height: 1.5;
+}
+
 .site-footer {
   margin-left: var(--wiki-sidebar);
   padding: 16px 20px;
