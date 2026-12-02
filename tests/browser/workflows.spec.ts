@@ -421,7 +421,7 @@ test('o histórico abre o perfil público do autor', async ({ page }) => {
   await page.goto('/Teste/historico')
   await page.getByRole('link', { name: 'Autora Wiki' }).click()
   await expect(page).toHaveURL(new RegExp('/u/' + id + '$'))
-  await expect(page.getByRole('heading', { name: 'Autora Wiki' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Autora Wiki' })).toHaveText('Autora Wiki')
   await expect(page.getByText('Campinas — SP')).toBeVisible()
   await expect(page.getByText('02/01/1990')).toBeVisible()
 })

@@ -547,10 +547,10 @@ summary:focus-visible {
 
 .article-card h1 {
   font-size: 30px;
-  line-height: 1.35;
+  line-height: 0;
   font-weight: 300;
   color: #666;
-  margin: 0 0 20px;
+  margin: 20px 0 20px 0;
   padding-bottom: 18px;
   border-bottom: 1px solid #e7e7e7;
 }
@@ -955,6 +955,7 @@ summary:focus-visible {
   .study-material,
   .category-members,
   .disambiguation-note,
+  .redirect-origin-note,
   .article-topics {
     display: none !important;
   }
@@ -1204,8 +1205,7 @@ summary:focus-visible {
 }
 
 .legacy-edit-badge {
-  display: inline-block;
-  padding: 5px 8px;
+  padding: 4px 10px;
   border-radius: 3px;
   background: #ddd;
   color: #777;

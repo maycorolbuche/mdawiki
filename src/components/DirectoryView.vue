@@ -103,7 +103,12 @@ const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', c
       </div>
       <ul v-else class="article-list">
         <li v-for="row in rows" :key="row.id">
-          <RouterLink :to="rowPath(row)" :class="{ 'text-danger': missingLinks }">{{ row.title }}</RouterLink>
+          <template v-if="type === 'redirecionamentos'">
+            <RouterLink :to="{ path: rowPath(row), query: { redirect: 'no' } }">{{ row.title }}</RouterLink>
+            para
+            <RouterLink :to="rowPath({ slug: row.destination })">{{ row.destination_title || row.destination }}</RouterLink>
+          </template>
+          <RouterLink v-else :to="rowPath(row)" :class="{ 'text-danger': missingLinks }">{{ row.title }}</RouterLink>
         </li>
       </ul>
     </template>
@@ -118,7 +123,13 @@ const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', c
         <img v-if="row.image && !failedThumbnails.has(String(row.id))" :src="row.image" alt="" width="80" height="80"
           class="search-result-image" loading="lazy" decoding="async" @error="failedThumbnails.add(String(row.id))">
         <div class="text-break">
-          <RouterLink :to="rowPath(row)"><SearchHighlight :text="row.title" :term="searchTerm" /></RouterLink>
+          <RouterLink :to="rowPath({ slug: row.redirect_slug || row.slug })">
+            <SearchHighlight :text="row.redirect_title || row.title" :term="searchTerm" />
+          </RouterLink>
+          <small v-if="row.redirect_slug" class="redirect-search-origin">
+            (<RouterLink :to="{ path: rowPath(row), query: { redirect: 'no' } }"><SearchHighlight
+              :text="row.title" :term="searchTerm" /></RouterLink>)
+          </small>
           <p v-if="row.description"><SearchHighlight :text="row.description" :term="searchTerm" /></p>
         </div>
       </li>
@@ -130,3 +141,9 @@ const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', c
     <div v-if="selected" class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="user-detail-title" @keydown.esc="selected = null"><div class="modal-dialog modal-lg"><div class="modal-content"><div class="modal-header"><h2 id="user-detail-title" class="modal-title fs-5">{{ selected.NOME }}</h2><button class="btn-close" aria-label="Fechar" @click="selected = null" /></div><div class="modal-body"><img v-if="selected.photo" :src="selected.photo" class="profile-photo" alt="Foto do usuário"><dl><template v-for="(value, key) in selected" :key="key"><template v-if="key !== 'photo'"><dt>{{ key }}</dt><dd>{{ value }}</dd></template></template></dl></div><div class="modal-footer"><button class="btn btn-secondary" @click="selected = null">Fechar</button></div></div></div></div><div v-if="selected" class="modal-backdrop show" />
   </div></section>
 </template>
+
+<style scoped>
+.redirect-search-origin a {
+  font-size: inherit;
+}
+</style>
