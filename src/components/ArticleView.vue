@@ -412,7 +412,7 @@ function followArticleLink(event: MouseEvent) {
                 page.category_members.length
               }}</span>
             </h2>
-            <ul class="article-list">
+            <ul class="article-list" type="square">
               <li v-for="member in page.category_members" :key="member.id">
                 <RouterLink :to="`/${encodeURIComponent(member.slug)}/`">{{
                   member.title
