@@ -13,6 +13,7 @@ test('history shows author avatars and the legacy fallback for missing or broken
     return route.fulfill({ headers, json: { data } })
   })
   await page.goto('/Teste/historico/')
+  await expect(page.getByRole('cell', { name: '19/11/2026 11:00:00', exact: true })).toBeVisible()
   const avatars = page.locator('tbody .history-author-avatar')
   await expect(avatars).toHaveCount(3)
   await expect(avatars.nth(0)).toHaveAttribute('src', '/assets/logo_mdawiki_initials.svg')

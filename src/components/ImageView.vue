@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatRevisionDate } from "../services/revision-date";
 import { computed, inject, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { RequestError, type SessionClient } from "../services/session";
@@ -282,7 +283,7 @@ async function deleteImage() {
                       loading="lazy"
                     />
                   </td>
-                  <td>{{ version.created_at || "Data indisponível" }}</td>
+                  <td>{{ formatRevisionDate(version.created_at) || "Data indisponível" }}</td>
                   <td>
                     <a
                       class="btn btn-sm btn-outline-primary me-2"
