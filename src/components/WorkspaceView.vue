@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatRevisionDate } from "../services/revision-date";
 import {
   computed,
   defineAsyncComponent,
@@ -514,7 +515,7 @@ async function removeImage() {
                         Array.from(r.source || "").length.toLocaleString("pt-BR")
                       }}
                     </td>
-                    <td>{{ r.created_at }}</td>
+                    <td>{{ formatRevisionDate(r.created_at) }}</td>
                     <td>
                       <button
                         class="btn btn-sm btn-outline-primary me-2"
