@@ -94,7 +94,7 @@ onUnmounted(() => stop?.());
   align-items: center;
   gap: 0.2rem;
   border-block: 1px solid #ccc;
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.95rem;
   color: #666;
   font-style: italic;
   padding: 7px 0;
