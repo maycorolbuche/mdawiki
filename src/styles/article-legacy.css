@@ -69,11 +69,12 @@
 
 .wiki-content .wiki-gallery > p { display: contents; }
 
-.wiki-content .wiki-gallery :is(.wiki-gallery-item, .wiki-image) {
+.wiki-content .wiki-gallery :is(.wiki-gallery-item, .wiki-image) { font-size: .875em; }
+
+.wiki-content .wiki-gallery .wiki-image {
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: .875em;
 }
 
 .wiki-content .wiki-gallery .wiki-gallery-item .wiki-image { font-size: inherit; }
