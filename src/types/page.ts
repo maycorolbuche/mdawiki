@@ -1,5 +1,6 @@
 export interface PageLink { id: string; slug: string; title: string }
 export interface Page {
+  disambiguations?: { name: string; slug: string }[]
   id: string
   slug: string
   title: string
