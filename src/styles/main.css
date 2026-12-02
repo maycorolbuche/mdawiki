@@ -599,6 +599,7 @@ summary:focus-visible {
   color: white;
   font-size: 14px;
   min-width: 550px;
+  margin-bottom: 20px;
 }
 
 .wiki-content :is(.templ_especialidade_dbv, .templ_especialidade_avt) td {
