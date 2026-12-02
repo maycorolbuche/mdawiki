@@ -44,15 +44,16 @@ test('live search selects an article while Enter opens the full search', async (
     const url = new URL(route.request().url())
     if (url.pathname === '/v1/search') {
       terms.push(url.searchParams.get('q') || '')
-      return route.fulfill({ headers, json: { data: { items: [{ id: 'd1', slug: 'Emblema_D1', title: 'Emblema D1' }], next_offset: null } } })
+      return route.fulfill({ headers, json: { data: { items: [{ id: 'd1', slug: 'Emblema_D1', title: 'Emblema D1' }, { id: 'd2', slug: 'Historia', title: 'História' }], next_offset: null } } })
     }
     return route.fulfill({ headers, json: { data: url.pathname.includes('/auth/') ? { user: null, csrf_token: 'csrf-test' } : { id: 'd1', slug: 'Emblema_D1', title: 'Emblema D1', html: '<p>Artigo escolhido.</p>', description: '', canonical_url: '' } } })
   })
   await page.goto('/page%40Listas/')
   const input = page.getByRole('combobox', { name: 'Localizar na MDAWiki' })
-  await input.fill('Emblema')
+  await input.fill('émblema')
   const option = page.getByRole('option', { name: 'Emblema D1' })
-  await expect(option).toBeVisible()
+  await expect(option.locator('strong')).toHaveText('Emblema')
+  await expect(page.getByRole('option', { name: 'História' }).locator('strong')).toHaveCount(0)
   await page.screenshot({ path: 'test-results/search-suggestions.png' })
   await option.click()
   await expect(page).toHaveURL(/\/Emblema_D1\/$/)
@@ -61,7 +62,7 @@ test('live search selects an article while Enter opens the full search', async (
   await input.press('Enter')
   await expect(page).toHaveURL(/p\/busca\?q=C%C3%A3es/)
   await expect(page.getByRole('heading', { name: 'Localizar na MDAWiki' })).toBeVisible()
-  expect(terms).toContain('Emblema')
+  expect(terms).toContain('émblema')
 })
 
 test('search debounces, discards stale responses and dismisses keyboard suggestions', async ({ page }) => {

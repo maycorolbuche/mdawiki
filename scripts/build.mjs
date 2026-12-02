@@ -1,8 +1,9 @@
-import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { appendFile, readFile, writeFile, mkdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build, loadEnv } from 'vite'
 import { exportPages, head, safeSlug, serialize, escapeHtml } from './static.mjs'
+import { exportFingerprint, publishedExportMatches, exportMarker } from './export-fingerprint.mjs'
 import { resolveBuildConfig } from './config.mjs'
 
 const env = { ...loadEnv('production', process.cwd(), ''), ...process.env }
@@ -22,6 +23,13 @@ for (const page of pages) {
   safeSlug(page.slug)
   if (slugs.has(page.slug)) throw new Error('Duplicate static route')
   slugs.add(page.slug)
+}
+const fingerprint = env.DEPLOY_PRODUCTION === 'true' ? exportFingerprint(pages) : null
+if (fingerprint && env.SKIP_UNCHANGED_EXPORT === 'true'
+    && await publishedExportMatches(siteUrl, basePath, fingerprint)) {
+  console.log('O conteúdo exportado coincide com o site publicado. Build ignorado.')
+  if (env.GITHUB_OUTPUT) await appendFile(env.GITHUB_OUTPUT, 'unchanged=true\n')
+  process.exit(0)
 }
 await build()
 await build({ build: { ssr: 'src/entry-server.ts', outDir: '.ssr', emptyOutDir: true } })
@@ -69,6 +77,7 @@ for (const page of pages) {
   await mkdir(directory, { recursive: true })
   await writeFile(join(directory, 'index.html'), await document(`/${encodeURIComponent(page.slug)}/`, page))
 }
+if (fingerprint) await writeFile(join('dist', exportMarker), fingerprint + '\n')
 await writeFile('dist/.nojekyll', '')
 const urls = [siteUrl + '/', ...pages.map(p => `${siteUrl}/${encodeURIComponent(p.slug)}/`)]
 await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map(url => `<url><loc>${escapeHtml(url)}</loc></url>`).join('')}</urlset>`)

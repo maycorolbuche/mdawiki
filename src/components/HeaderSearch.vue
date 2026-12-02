@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { inject, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import SearchHighlight from './SearchHighlight.vue'
 import type { Snapshot } from '../types/page'
 type Suggestion = { id: string; slug: string; title: string }
 const snapshot = inject<Snapshot>('snapshot')!
@@ -56,7 +57,7 @@ onBeforeUnmount(cancel)
       <p v-else-if="failed" class="search-message" role="status">Não foi possível carregar as sugestões. Pressione Enter para a busca completa.</p>
       <p v-else-if="!items.length" class="search-message" role="status">Nenhum resultado encontrado.</p>
       <ul id="search-suggestions" role="listbox" aria-label="Sugestões de páginas">
-        <li v-for="(item, index) in items" :key="item.id || item.slug" role="presentation"><RouterLink :id="`search-result-${index}`" role="option" :aria-selected="false" :to="`/${encodeURIComponent(item.slug)}/`" @click="close" @keydown.down.prevent="focusOption(1, $event)" @keydown.up.prevent="focusOption(-1, $event)"><i class="bi bi-file-earmark-text" aria-hidden="true" />{{ item.title }}</RouterLink></li>
+        <li v-for="(item, index) in items" :key="item.id || item.slug" role="presentation"><RouterLink :id="`search-result-${index}`" role="option" :aria-selected="false" :to="`/${encodeURIComponent(item.slug)}/`" @click="close" @keydown.down.prevent="focusOption(1, $event)" @keydown.up.prevent="focusOption(-1, $event)"><i class="bi bi-file-earmark-text" aria-hidden="true" /><SearchHighlight :text="item.title" :term="term" /></RouterLink></li>
       </ul>
       <button class="search-all" type="submit"><i class="bi bi-search" aria-hidden="true" /> Busca completa por “{{ term.trim() }}”</button>
     </div>

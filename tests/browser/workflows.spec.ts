@@ -122,12 +122,25 @@ test('history compares and restores an actual selected revision through API', as
 
 test('top search stays inside SPA and uses the new search endpoint', async ({ page }) => {
   let queried = false
-  await mock(page, path => { if (path === '/search') { queried = true; return { items: [{ id: 'flor', slug: 'Floricultura', title: 'Floricultura', description: 'Artigo encontrado.' }], next_offset: null } }; return { items: [], next_offset: null } })
+  const image = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22/%3E'
+  await mock(page, path => {
+    if (path !== '/search') return { items: [], next_offset: null }
+    queried = true
+    return { items: [
+      { id: 'flor', slug: 'Floricultura', title: 'Floricultura', description: 'Artigo encontrado sobre Floricultura.', image },
+      { id: 'jardim', slug: 'Jardim', title: 'Jardim', description: 'Uma referência à floricultura.' },
+    ], next_offset: null }
+  })
   await page.goto('/page%40Busca/')
-  await page.getByLabel('Localizar na MDAWiki').fill('Floricultura')
+  await page.getByLabel('Localizar na MDAWiki').fill('floricultura')
   await page.getByLabel('Localizar na MDAWiki').press('Enter')
-  await expect(page.locator('.directory-list')).toContainText('Artigo encontrado.')
-  await expect(page.getByRole('link', { name: 'Floricultura', exact: true })).toHaveAttribute('href', '/Floricultura/')
+  const results = page.locator('.directory-list')
+  const title = results.getByRole('link', { name: 'Floricultura', exact: true })
+  await expect(title).toHaveAttribute('href', '/Floricultura/')
+  await expect(title.locator('strong')).toHaveText('Floricultura')
+  await expect(results.locator('li').first().locator('p strong')).toHaveText('Floricultura')
+  await expect(results.locator('li').first().locator('img')).toHaveAttribute('src', image)
+  await expect(results.locator('li').last().locator('img')).toHaveCount(0)
   expect(queried).toBe(true)
   expect(new URL(page.url()).hostname).toBe('127.0.0.1')
 })
@@ -411,4 +424,28 @@ test('o histórico abre o perfil público do autor', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Autora Wiki' })).toBeVisible()
   await expect(page.getByText('Campinas — SP')).toBeVisible()
   await expect(page.getByText('02/01/1990')).toBeVisible()
+})
+
+test('administrators can remove a missing image with no revisions from the menu', async ({ page }) => {
+  let removed = false
+  await mock(page, (path, method, data) => {
+    if (path !== '/admin/non-existent-images') return {}
+    if (method === 'POST') {
+      expect(data).toEqual({ id: 21 })
+      removed = true
+      return { removed: true }
+    }
+    return { items: [{ id: 21, slug: 'Ausente', title: 'Ausente', revisions: 0 }], next_offset: null }
+  }, true, { ...user, NIVEL: 5, role: 'admin' } as typeof user & { role: string })
+  await page.goto('/a/')
+  await page.getByRole('main').getByRole('link', { name: 'Imagens inexistentes', exact: true }).click()
+  const row = page.getByRole('row').filter({ hasText: 'Ausente' })
+  page.once('dialog', dialog => dialog.dismiss())
+  await row.getByRole('button', { name: 'Remover' }).click()
+  expect(removed).toBe(false)
+  page.once('dialog', dialog => dialog.accept())
+  await row.getByRole('button', { name: 'Remover' }).click()
+  await expect(row).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Imagem “Ausente” removida.')
+  expect(removed).toBe(true)
 })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SearchHighlight from './SearchHighlight.vue'
 import ImageGalleryDetails from './ImageGalleryDetails.vue'
 import publicLists from '../../config/public-lists.json'
 import { computed, inject, onMounted, ref, watch } from 'vue'
@@ -8,6 +9,7 @@ const route = useRoute(), router = useRouter(), api = inject<SessionClient>('ses
 const mode = computed(() => String(route.meta.action)), rows = ref<any[]>([]), stats = ref<Record<string, number>>({}), busy = ref(false), error = ref(''), loginRequired = ref(false), next = ref<number | null>(null), term = ref(''), selected = ref<any>(null)
 const types = [['paginas','Páginas'],['categorias','Categorias'],['imagens','Imagens'],['videos','Vídeos'],['documentacao','Documentação'],['listas','Listas'],['links_inexistentes','Links inexistentes'],['paginas_sem_categoria','Páginas sem categoria'],['redirecionamentos','Redirecionamentos'],['imagens_sem_pagina','Imagens sem página'],['imagens_inexistentes','Imagens inexistentes']]
 const type = computed(() => String(route.meta.catalogType || route.query.type || 'paginas'))
+const searchTerm = computed(() => String(route.query.q || route.params.term || '').replace(/^buscar:/i, ''))
 const title = computed(() => (route.meta.title || ({ 'list-index': 'Listas', search: 'Localizar na MDAWiki', catalog: types.find(([key]) => key === type.value)?.[1] || 'Listas', statistics: 'Estatísticas', users: 'Usuários', rebuild: 'Atualizar páginas', donate: 'Faça uma Doação', create: 'Nova página' }[mode.value] || 'MDAWiki')) as string)
 const missingLinks = computed(() => ['imagens_inexistentes', 'links_inexistentes'].includes(type.value))
 const failedThumbnails = ref(new Set<string>())
@@ -23,7 +25,7 @@ async function load(append = false) {
     let endpoint = ''
     const params = new URLSearchParams({ limit: '50', offset: String(append ? next.value : 0) })
     if (['donate','create','list-index'].includes(mode.value)) return
-    if (mode.value === 'search') { term.value = String(route.query.q || route.params.term || '').replace(/^buscar:/i, ''); params.set('q', term.value); endpoint = '/search' }
+    if (mode.value === 'search') { if (!append) term.value = searchTerm.value; params.set('q', searchTerm.value); endpoint = '/search' }
     if (['catalog','public-list'].includes(mode.value) || mode.value === 'rebuild') { endpoint = '/catalog'; params.set('type', mode.value === 'rebuild' ? 'atualizar' : type.value) }
     if (mode.value === 'users') { endpoint = '/users'; for (const [key, value] of Object.entries(filters.value)) if (value) params.set(key, value) }
     if (['users','rebuild'].includes(mode.value)) await api.initialize()
@@ -111,7 +113,17 @@ const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', c
       <form class="user-filters" @submit.prevent="load()"><label v-for="[key, label] in userFields" :key="key">{{ label }}<select v-if="['TIPO_CLUBE','ATIVO','HAS_PHOTO'].includes(key)" v-model="filters[key]" class="form-select"><option value="">Todos</option><template v-if="key === 'TIPO_CLUBE'"><option>Desbravadores</option><option>Aventureiros</option></template><template v-else><option value="S">Sim</option><option value="N">Não</option></template></select><input v-else v-model="filters[key]" class="form-control" maxlength="150"></label><button class="btn btn-primary" :disabled="busy">Filtrar</button><button type="button" class="btn btn-outline-secondary" @click="filters = {}; load()">Limpar</button></form>
       <div class="table-responsive"><table class="table"><thead><tr><th>Nome</th><th>E-mail</th><th>Cidade</th><th>Clube</th></tr></thead><tbody><tr v-for="user in rows" :key="user.ID"><td><button class="btn btn-link" @click="details(user)">{{ user.NOME }}</button></td><td>{{ user.EMAIL }}</td><td>{{ user.CIDADE }} / {{ user.ESTADO }}</td><td>{{ user.CLUBE }}</td></tr></tbody></table></div>
     </template>
-    <ul v-else-if="['search','catalog','rebuild'].includes(mode)" class="directory-list"><li v-for="row in rows" :key="row.id + row.slug"><RouterLink :to="`/${encodeURIComponent(row.slug)}/`">{{ row.title }}</RouterLink><span v-if="row.count" class="badge text-bg-secondary ms-2">{{ row.count }}</span><p v-if="row.description">{{ row.description }}</p><span v-if="row.destination"> → {{ row.destination }}</span><button v-if="mode === 'rebuild'" class="btn btn-sm btn-outline-primary ms-3" :disabled="busy" @click="rebuild(row)">Reprocessar</button></li></ul>
+    <ul v-else-if="mode === 'search'" class="directory-list">
+      <li v-for="row in rows" :key="row.id" class="d-flex align-items-start gap-3">
+        <img v-if="row.image && !failedThumbnails.has(String(row.id))" :src="row.image" alt="" width="80" height="80"
+          class="search-result-image" loading="lazy" decoding="async" @error="failedThumbnails.add(String(row.id))">
+        <div class="text-break">
+          <RouterLink :to="rowPath(row)"><SearchHighlight :text="row.title" :term="searchTerm" /></RouterLink>
+          <p v-if="row.description"><SearchHighlight :text="row.description" :term="searchTerm" /></p>
+        </div>
+      </li>
+    </ul>
+    <ul v-else-if="['catalog','rebuild'].includes(mode)" class="directory-list"><li v-for="row in rows" :key="row.id + row.slug"><RouterLink :to="`/${encodeURIComponent(row.slug)}/`">{{ row.title }}</RouterLink><span v-if="row.count" class="badge text-bg-secondary ms-2">{{ row.count }}</span><p v-if="row.description">{{ row.description }}</p><span v-if="row.destination"> → {{ row.destination }}</span><button v-if="mode === 'rebuild'" class="btn btn-sm btn-outline-primary ms-3" :disabled="busy" @click="rebuild(row)">Reprocessar</button></li></ul>
     <p v-if="!busy && !error && !rows.length && ['search','catalog','public-list','rebuild','users'].includes(mode)">Nenhum resultado encontrado.</p>
     <button v-if="next !== null" class="btn btn-outline-primary" :disabled="busy" @click="load(true)">Carregar mais</button>
     <template v-if="mode === 'donate'"><h2>Por que doar?</h2><p>A MDAWiki foi desenvolvida por voluntário, sem remuneração. O projeto tem custos de hospedagem e domínio. Sua contribuição ajuda a manter os materiais disponíveis para desbravadores e aventureiros.</p><form action="https://www.paypal.com/donate" method="post" target="_blank" rel="noopener"><input type="hidden" name="business" value="UA3MMHHS898G2"><input type="hidden" name="currency_code" value="BRL"><button class="btn btn-primary">Doar pelo PayPal</button></form></template>
