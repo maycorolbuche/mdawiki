@@ -112,9 +112,9 @@ export function cleanArticleParts(html: string, topicsExpanded = false, separate
     anchor.setAttribute('target', '_blank')
     anchor.setAttribute('rel', 'noopener noreferrer')
     const icon = anchor.querySelector(':scope > i.bi-box-arrow-up-right') ?? body.ownerDocument.createElement('i')
-    icon.classList.add('bi', 'bi-box-arrow-up-right', 'ms-1', 'small')
+    icon.classList.add('bi', 'bi-box-arrow-up-right', 'me-1', 'small')
     icon.setAttribute('aria-hidden', 'true')
-    anchor.append(icon)
+    anchor.prepend(icon)
   }
   // In legacy Mais Links blocks only the first line can be a disambiguation note.
   for (const block of body.querySelectorAll('.maislinks')) {

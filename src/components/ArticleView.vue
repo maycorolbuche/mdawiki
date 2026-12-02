@@ -418,7 +418,7 @@ function followArticleLink(event: MouseEvent) {
               :href="studyMaterial"
               target="_blank"
               rel="noopener noreferrer"
-              >{{ studyMaterial }}<i class="bi bi-box-arrow-up-right ms-1 small" aria-hidden="true" /></a
+              ><i class="bi bi-box-arrow-up-right me-1 small" aria-hidden="true" />{{ studyMaterial }}</a
             >
           </p>
           <p v-if="bypassRedirect && page.redirect_slug">

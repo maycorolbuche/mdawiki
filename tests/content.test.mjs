@@ -60,7 +60,7 @@ test('article layout styles do not permit hidden overlays or external CSS resour
 
 test('external article links open in a new tab and show the external-link icon', () => {
   const html = cleanArticle('<a href="http://www.desbravadores.org.br">Portal</a><a href="https://mda.wiki.br/Outra">Artigo</a><a href="/Outra">Interno</a>')
-  assert.match(html, /<a href="http:\/\/www\.desbravadores\.org\.br" target="_blank" rel="noopener noreferrer">Portal<i class="bi bi-box-arrow-up-right ms-1 small" aria-hidden="true"><\/i><\/a>/)
+  assert.match(html, /<a href="http:\/\/www\.desbravadores\.org\.br" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right me-1 small" aria-hidden="true"><\/i>Portal<\/a>/)
   assert.ok(html.includes('<a href="https://mda.wiki.br/Outra">Artigo</a>'))
   assert.ok(html.includes('<a href="/Outra">Interno</a>'))
   assert.equal(cleanArticle(html), html)
