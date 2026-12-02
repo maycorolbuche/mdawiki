@@ -10,6 +10,7 @@ import {
 } from "vue";
 import { useRoute, useRouter, onBeforeRouteLeave } from "vue-router";
 import { diffLines } from "diff";
+const MarkdownEditor = defineAsyncComponent(() => import('./MarkdownEditor.vue'));
 const LegacyWikiEditor = defineAsyncComponent(
   () => import("./LegacyWikiEditor.vue"),
 );
@@ -72,6 +73,7 @@ async function preview() {
   try {
     const result = await api.request(endpoint.value + "/preview", "POST", {
       source: source.value,
+      ...(!media.value && format.value === 'markdown' ? { format: 'markdown' } : {}),
       ...(templates.value === null ? {} : { templates: templates.value }),
     });
     if (generation !== previewGeneration) return;
@@ -85,10 +87,23 @@ async function preview() {
     if (generation === previewGeneration) previewBusy.value = false;
   }
 }
-function showRevision(revision: any) {
+async function showRevision(revision: any) {
   closeModal();
   selected.value = revision;
   modal.value = "revision";
+  previewHtml.value = "";
+  previewError.value = "";
+  if (!revision.format || media.value) return;
+  const generation = ++previewGeneration;
+  previewBusy.value = true;
+  try {
+    const data = await api.request(endpoint.value + "/history?revision=" + encodeURIComponent(revision.id));
+    if (generation === previewGeneration && typeof data?.html === "string") previewHtml.value = cleanArticle(data.html);
+  } catch {
+    if (generation === previewGeneration) previewError.value = "Não foi possível carregar a visualização da revisão.";
+  } finally {
+    if (generation === previewGeneration) previewBusy.value = false;
+  }
 }
 function showComparison() {
   closeModal();
@@ -232,6 +247,7 @@ async function persist(nextSource: string, nextTemplates = templates.value, next
     const result = await api.request(endpoint.value, "PUT", {
       title: title.value,
       source: nextSource,
+      ...(!media.value && format.value === 'markdown' ? { format: 'markdown' } : {}),
       ...(!media.value && categoryOptions.value !== null
         ? { categories: categories.value.map((category) => category.slug || category.title) }
         : {}),
@@ -446,7 +462,8 @@ async function removeImage() {
               <p v-if="busy" role="status">Aguarde…</p>
             </template>
             <template v-else>
-              <LegacyWikiEditor
+              <MarkdownEditor v-if="format === 'markdown'" v-model="source" :key="slug" :disabled="busy" />
+              <LegacyWikiEditor v-else
                 v-model="source"
                 :key="slug"
                 :disabled="busy"
@@ -493,7 +510,7 @@ async function removeImage() {
                         :aria-label="`Versão nova ${r.id}`"
                       />
                     </td>
-                    <td>{{ r.id }}</td>
+                    <td>{{ r.id }} <small v-if="r.format === 'markdown'" class="text-muted">Markdown</small></td>
                     <td>
                       <span class="history-author">
                         <AuthorAvatar :photo="r.author_photo" />
@@ -633,14 +650,18 @@ async function removeImage() {
           v-html="previewHtml"
       /></template>
     </template>
-    <RevisionComparison
-      v-else-if="modal === 'compare'"
-      :changes="changes"
-      :older="older"
-      :newer="newer"
-      :older-revision="olderRevision"
-      :newer-revision="newerRevision"
-    />
+    <template v-else-if="modal === 'compare'">
+      <p v-if="olderRevision?.format && newerRevision?.format && olderRevision.format !== newerRevision.format" class="text-muted">
+        As revisões usam formatos diferentes. A comparação mostra o código original de cada uma.
+      </p>
+      <RevisionComparison
+        :changes="changes"
+        :older="older"
+        :newer="newer"
+        :older-revision="olderRevision"
+        :newer-revision="newerRevision"
+      />
+    </template>
     <template v-else-if="selected"
       ><RevisionMetadata :revision="selected" />
       <p v-if="selected.redirect_slug"><strong>Redirecionar para:</strong> {{ selected.redirect_slug }}</p>
@@ -658,7 +679,14 @@ async function removeImage() {
           <p class="template-summary">{{ describeTemplate(item) }}</p>
         </section>
       </template>
-      <pre class="revision-source">{{ selected.source }}</pre>
+      <p v-if="previewBusy" role="status">Carregando revisão…</p>
+      <p v-else-if="previewError" class="text-danger">{{ previewError }}</p>
+      <div v-if="previewHtml" class="wiki-content" v-html="previewHtml" />
+      <details v-if="previewHtml">
+        <summary>Código-fonte</summary>
+        <pre class="revision-source">{{ selected.source }}</pre>
+      </details>
+      <pre v-else class="revision-source">{{ selected.source }}</pre>
     </template>
     <template v-if="modal === 'delete'" #footer>
       <button
