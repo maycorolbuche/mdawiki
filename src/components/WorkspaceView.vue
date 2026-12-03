@@ -61,17 +61,74 @@ const originalTitle = ref(""),
   format = ref("wiki"),
   saveNotice = ref(""),
   pageExists = ref(false);
-const modal = ref<"preview" | "revision" | "compare" | "delete" | null>(null);
+const modal = ref<"preview" | "revision" | "compare" | "delete" | "ai" | null>(null);
 const previewHtml = ref(""),
   previewError = ref(""),
   previewBusy = ref(false);
 let previewGeneration = 0;
+let aiGeneration = 0;
+const aiUserId = ref<number>(),
+  aiPrompt = ref(""),
+  aiSearch = ref(false),
+  aiBusy = ref(false),
+  aiError = ref(""),
+  aiSuggestion = ref<{ source: string; sources: { url: string; title: string }[] } | null>(null);
+const aiAvailable = computed(() => aiUserId.value !== undefined && api.state.user?.ID === aiUserId.value);
+const aiChanges = computed(() => aiSuggestion.value
+  ? diffLines(source.value, aiSuggestion.value.source, { timeout: 1000 }) ?? []
+  : []);
+
 function closeModal() {
   modal.value = null;
   compare.value = false;
   selected.value = null;
   previewGeneration++;
   previewBusy.value = false;
+  aiGeneration++;
+  aiBusy.value = false;
+}
+function openAi() {
+  closeModal();
+  aiPrompt.value = "";
+  aiSearch.value = false;
+  aiError.value = "";
+  aiSuggestion.value = null;
+  modal.value = "ai";
+}
+async function suggestWithAi() {
+  if (aiBusy.value || !aiPrompt.value.trim()) return;
+  const generation = ++aiGeneration;
+  aiSuggestion.value = null;
+  aiError.value = "";
+  aiBusy.value = true;
+  try {
+    const result = await api.request("/ai/page-suggestion", "POST", {
+      slug: slug.value,
+      title: title.value,
+      source: source.value,
+      prompt: aiPrompt.value.trim(),
+      search: aiSearch.value,
+    }, 75000);
+    if (generation !== aiGeneration) return;
+    if (typeof result?.source !== "string" || !Array.isArray(result.sources)) {
+      throw new Error("A API retornou uma sugestão inválida.");
+    }
+    aiSuggestion.value = result;
+  } catch (e) {
+    if (generation !== aiGeneration) return;
+    aiError.value = e instanceof RequestError
+      ? e.message
+      : "Não foi possível gerar a sugestão. Tente novamente.";
+    if (e instanceof RequestError && [401, 403, 503].includes(e.status)
+      && e.code !== "ai_quota" && e.code !== "csrf_failed") aiUserId.value = undefined;
+  } finally {
+    if (generation === aiGeneration) aiBusy.value = false;
+  }
+}
+function applyAiSuggestion() {
+  if (!aiAvailable.value || !aiSuggestion.value) return;
+  source.value = aiSuggestion.value.source;
+  closeModal();
 }
 async function preview() {
   closeModal();
@@ -223,6 +280,7 @@ async function load() {
   revisions.value = [];
   selected.value = null;
   loaded.value = false;
+  aiUserId.value = undefined;
   document.title = `${historyMode.value ? "Histórico" : "Editar"} — ${slug.value.replaceAll("_", " ")} — MDAWiki`;
   document
     .querySelector('meta[name="robots"]')
@@ -252,6 +310,8 @@ async function load() {
       original.value = data.source;
       media.value = data.media;
       format.value = data.format || "wiki";
+      aiUserId.value = data.ai_available === true && userRole(api.state.user) === "admin"
+        ? api.state.user?.ID : undefined;
     }
     loaded.value = true;
   } catch (e) {
@@ -543,7 +603,16 @@ async function removeImage() {
                 :label="format === 'html' ? 'Código HTML' : 'Código wiki'"
                 @error="error = $event"
               />
-              <div class="legacy-edit-actions">
+              <div class="legacy-edit-actions gap-2">
+                <button
+                  v-if="aiAvailable && api.state.user && format === 'markdown' && !redirectSlug"
+                  type="button"
+                  class="btn btn-outline-primary"
+                  :disabled="busy"
+                  @click="openAi"
+                >
+                  Sugerir com IA
+                </button>
                 <button class="btn legacy-edit-save" :disabled="busy">
                   {{ busy ? "Aguarde…" : "Salvar" }}
                 </button>
@@ -726,17 +795,65 @@ async function removeImage() {
     v-if="modal"
     :busy="modal === 'delete' && busy"
     :title="
-      modal === 'delete'
-        ? 'Excluir página'
-        : modal === 'preview'
-          ? 'Visualizar página'
-          : modal === 'compare'
-            ? 'Comparar versões'
-            : `Revisão ${selected?.id}`
+      modal === 'ai' ? 'Sugerir com IA'
+        : modal === 'delete' ? 'Excluir página'
+        : modal === 'preview' ? 'Visualizar página'
+        : modal === 'compare' ? 'Comparar versões'
+        : `Revisão ${selected?.id}`
     "
     @close="closeModal"
   >
-    <template v-if="modal === 'delete'">
+    <template v-if="modal === 'ai'">
+      <form class="d-grid gap-3" @submit.prevent="suggestWithAi">
+        <div>
+          <label class="form-label" for="ai-prompt">O que a IA deve fazer?</label>
+          <textarea
+            id="ai-prompt"
+            v-model="aiPrompt"
+            class="form-control"
+            rows="3"
+            maxlength="2000"
+            placeholder="Ex.: Complete a seção História com informações de fontes oficiais."
+            :disabled="aiBusy"
+            required
+          ></textarea>
+        </div>
+        <div class="form-check">
+          <input id="ai-search" v-model="aiSearch" type="checkbox" class="form-check-input" :disabled="aiBusy" />
+          <label class="form-check-label" for="ai-search">Pesquisar fontes na web</label>
+        </div>
+        <div>
+          <button class="btn btn-primary" :disabled="aiBusy || !aiAvailable || !aiPrompt.trim()">Gerar sugestão</button>
+        </div>
+      </form>
+      <p v-if="aiBusy" class="mt-3" role="status">Gerando sugestão…</p>
+      <p v-if="aiError" class="alert alert-danger mt-3" role="alert">{{ aiError }}</p>
+      <template v-if="aiSuggestion">
+        <h3 class="h6 mt-3">Alterações propostas</h3>
+        <p v-if="aiSuggestion.source === source">A sugestão manteve o conteúdo atual.</p>
+        <pre v-else class="ai-diff border rounded p-3"><template v-if="aiChanges.length"><span
+          v-for="(part, index) in aiChanges"
+          :key="index"
+          :class="{ 'text-bg-success': part.added, 'text-bg-danger': part.removed }"
+        >{{ part.value }}</span></template>{{ aiChanges.length ? "" : aiSuggestion.source }}</pre>
+        <div v-if="aiSuggestion.sources.length">
+          <h3 class="h6">Fontes citadas</h3>
+          <ul>
+            <li v-for="item in aiSuggestion.sources" :key="item.url">
+              <a :href="item.url" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
+            </li>
+          </ul>
+        </div>
+        <button
+          v-if="aiSuggestion.source !== source"
+          type="button"
+          class="btn btn-primary"
+          :disabled="!aiAvailable || !api.state.user"
+          @click="applyAiSuggestion"
+        >Aplicar ao editor</button>
+      </template>
+    </template>
+    <template v-else-if="modal === 'delete'">
       <p>
         Deseja excluir o conteúdo de <strong>{{ title }}</strong
         >?
@@ -864,5 +981,12 @@ async function removeImage() {
   align-items: center;
   gap: 12px;
   white-space: nowrap;
+}
+</style>
+
+<style scoped>
+.ai-diff {
+  max-height: 22rem;
+  white-space: pre-wrap;
 }
 </style>

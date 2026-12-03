@@ -15,10 +15,10 @@ export function createSession(snapshot: Snapshot) {
   const homeCache = createHomeCache(snapshot.apiBaseUrl)
   watch(() => state.user?.ID, () => articles.clearPrivate(), { flush: 'sync' })
   let initialization: Promise<void> | undefined
-  async function request(path: string, method = 'GET', body?: unknown): Promise<any> {
+  async function request(path: string, method = 'GET', body?: unknown, timeout = 30000): Promise<any> {
     if (method !== 'GET' && !state.csrf) await initialize()
     const response = await fetch(snapshot.apiBaseUrl.replace(/\/$/, '') + '/v1' + path, {
-      method, credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(30000),
+      method, credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(timeout),
       headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...(method === 'GET' ? {} : { 'X-CSRF-Token': state.csrf }) },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
