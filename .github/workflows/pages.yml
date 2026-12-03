@@ -54,6 +54,7 @@ jobs:
       - run: npm run build
         id: build
         env:
+          EXPORT_ARTICLES: ${{ github.event_name == 'schedule' }}
           SKIP_UNCHANGED_EXPORT: ${{ github.event_name == 'schedule' }}
           DEPLOY_PRODUCTION: 'true'
           VITE_GOOGLE_ANALYTICS_ID: ${{ vars.VITE_GOOGLE_ANALYTICS_ID }}

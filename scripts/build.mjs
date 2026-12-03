@@ -14,9 +14,12 @@ Object.assign(process.env, { VITE_API_BASE_URL: apiBaseUrl, VITE_SITE_URL: siteU
 if (env.GITHUB_EVENT_NAME && env.BUILD_FIXTURE && env.DEPLOY_PRODUCTION === 'true') throw new Error('Cannot deploy fixtures')
 const publicLists = JSON.parse(await readFile('config/public-lists.json', 'utf8'))
 const listRedirects = new Map([['@Listas', 'l'], ...publicLists.map(list => ['@' + list.legacy, 'l/' + list.slug])])
+const exportArticles = env.EXPORT_ARTICLES !== 'false'
 const exportedPages = env.BUILD_FIXTURE
   ? JSON.parse(await readFile(resolve(env.BUILD_FIXTURE), 'utf8'))
-  : await exportPages(apiBaseUrl, { onProgress: message => console.log(`[export] ${message}`) })
+  : exportArticles
+    ? await exportPages(apiBaseUrl, { onProgress: message => console.log(`[export] ${message}`) })
+    : []
 const pages = exportedPages.filter(page => !listRedirects.has(page.slug) && page.slug.toLowerCase() !== 'l')
 const slugs = new Set()
 for (const page of pages) {
@@ -24,7 +27,7 @@ for (const page of pages) {
   if (slugs.has(page.slug)) throw new Error('Duplicate static route')
   slugs.add(page.slug)
 }
-const fingerprint = env.DEPLOY_PRODUCTION === 'true' ? exportFingerprint(pages) : null
+const fingerprint = env.DEPLOY_PRODUCTION === 'true' && exportArticles ? exportFingerprint(pages) : null
 if (fingerprint && env.SKIP_UNCHANGED_EXPORT === 'true'
     && await publishedExportMatches(siteUrl, basePath, fingerprint)) {
   console.log('O conteúdo exportado coincide com o site publicado. Build ignorado.')
