@@ -12,15 +12,6 @@ const myBbcodeSettings = {
       {name:'It&aacute;lico', key:'I', openWith:"''", closeWith:"''", className:"m_italico"},
       {name:'Sublinhado', key:'U', openWith:'__', closeWith:'__', className:"m_sublinhado"}, 
       {separator:'---------------' },
-	  {name:'Tamanho da Fonte', openWith:'{{TamanhoTexto:[![Tamanho\u0020do\u0020Texto\u0020(1\u0020a\u00207)]!]}}', closeWith:'{{/TamanhoTexto}}', className:"m_font_size", dropMenu: [
-          {name:'Tamanho 1', openWith:'{{TamanhoTexto:1}}', closeWith:'{{/TamanhoTexto}}', className:"m_font_size"},
-		  {name:'Tamanho 2', openWith:'{{TamanhoTexto:2}}', closeWith:'{{/TamanhoTexto}}', className:"m_font_size"},
-		  {name:'Tamanho 3', openWith:'{{TamanhoTexto:3}}', closeWith:'{{/TamanhoTexto}}', className:"m_font_size"},
-		  {name:'Tamanho 4', openWith:'{{TamanhoTexto:4}}', closeWith:'{{/TamanhoTexto}}', className:"m_font_size"},
-		  {name:'Tamanho 5', openWith:'{{TamanhoTexto:5}}', closeWith:'{{/TamanhoTexto}}', className:"m_font_size"},
-		  {name:'Tamanho 6', openWith:'{{TamanhoTexto:6}}', closeWith:'{{/TamanhoTexto}}', className:"m_font_size"},
-		  {name:'Tamanho 7', openWith:'{{TamanhoTexto:7}}', closeWith:'{{/TamanhoTexto}}', className:"m_font_size"}
-      ]},
 	  {name:'Cor da Fonte', openWith:'{{Cor:[![Cor\u0020da\u0020Fonte]!]}}', closeWith:'{{/Cor}}', className:"m_cor"},
 	  {separator:'---------------' },
 	  {name:'Alinhar ao Centro', openWith:'{{Centro}}', closeWith:'{{/Centro}}', className:"m_text_center"},
