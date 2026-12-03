@@ -42,6 +42,13 @@
   margin: 15px;
 }
 
+/* Override the inline limit in biography HTML rendered before the API update. */
+.wiki-content .biography > figure img {
+  width: 100%;
+  max-width: 100% !important;
+  height: auto;
+}
+
 .wiki-content h2 {
   border-bottom: 1px solid #eee;
 }

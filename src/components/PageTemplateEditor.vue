@@ -78,10 +78,6 @@ function addPosition(item: PageTemplate) {
     </h2>
     <fieldset class="p-3" :disabled="disabled">
       <template v-if="item.template === 'person'">
-        <label class="form-label d-block">
-          {{ personFields.photo }}
-          <input v-model="item.meta.photo" class="form-control form-control-sm" maxlength="1000" />
-        </label>
         <BiographyDateInput :model-value="item.meta.birth_date ?? ''" :label="personFields.birth_date"
           @update:model-value="item.meta.birth_date = $event" />
         <BiographyDateInput :model-value="item.meta.death_date ?? ''" :label="personFields.death_date"

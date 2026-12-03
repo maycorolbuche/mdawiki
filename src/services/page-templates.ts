@@ -30,7 +30,6 @@ export const honorFields = {
   origin_institution: "Instituição de origem",
 };
 export const personFields = {
-  photo: "Foto (nome da imagem)",
   birth_date: "Nascimento",
   death_date: "Morte",
 };
