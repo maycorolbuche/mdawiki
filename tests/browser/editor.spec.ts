@@ -146,7 +146,7 @@ test("a tela de imagem substitui o arquivo e mostra a versão anterior", async (
         headers,
         json: {
           data: {
-            user: { ID: 1, NOME: "Editor", NIVEL: level },
+            user: { ID: 1, NOME: "Editor", NIVEL: 1 },
             csrf_token: "csrf-editor",
           },
         },
