@@ -169,8 +169,12 @@
   background: transparent;
   color: var(--bs-link-color);
   font: inherit;
-  text-decoration: underline;
+  text-decoration: none;
   cursor: pointer;
+}
+
+.wiki-content .article-topics #indice_link:hover {
+  text-decoration: underline;
 }
 
 .wiki-content .article-topics #indice_link:focus-visible {
