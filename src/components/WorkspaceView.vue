@@ -139,6 +139,11 @@ type Category = { slug?: string; title: string };
 const categories = ref<Category[]>([]);
 const categoryOptions = ref<Category[] | null>(null);
 const templates = ref<PageTemplate[] | null>(null);
+const hasHonorTemplate = computed(() =>
+  templates.value?.some(({ template }) =>
+    template === "pathfinder_honor" || template === "adventurer_honor",
+  ),
+);
 const redirectSlug = ref<string | null>(null);
 const originalRedirect = ref<string | null>(null);
 const supportsRedirect = ref(false);
@@ -471,7 +476,7 @@ async function removeImage() {
               name="nome_url"
               :value="slug"
             />
-            <p class="legacy-edit-warning">
+            <p v-if="hasHonorTemplate" class="legacy-edit-warning">
               <span aria-hidden="true">×</span> Obs.: Não colocar respostas nas
               especialidades. O foco desta página é somente as perguntas
               conforme o manual.
