@@ -407,3 +407,17 @@ test("Markdown editor indents alphabetical requirements and sends the format to 
     source: "1. Primeiro\n2. Segundo\n   a. Subitem\n   b. Próximo",
   });
 });
+
+test("Markdown editor continues alphabetical markers after z", async ({ page }) => {
+  const writes = await setup(page, { format: "markdown", source: "1. Basquete\n   z. Roubar a bola" });
+  await page.goto("/Teste/editar");
+  const editor = page.getByLabel("Código Markdown");
+  await editor.press("Control+End");
+  await editor.press("Enter");
+  await page.keyboard.insertText("Faltas coletivas");
+  await editor.press("Enter");
+  await page.keyboard.insertText("Armadilha");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page).toHaveURL(/\/Teste\/$/);
+  expect(writes[0]?.body).toMatchObject({ source: "1. Basquete\n   z. Roubar a bola\n   aa. Faltas coletivas\n   ab. Armadilha" });
+});

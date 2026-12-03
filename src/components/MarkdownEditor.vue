@@ -24,7 +24,12 @@ const state = new Compartment();
 let view: EditorView | undefined;
 
 function nextMarker(marker: string): string | undefined {
-  if (/^[a-y]$/.test(marker)) return String.fromCharCode(marker.charCodeAt(0) + 1);
+  if (/^[a-z]+$/.test(marker)) {
+    const prefix = marker.replace(/z+$/, "");
+    const carry = "a".repeat(marker.length - prefix.length);
+    if (!prefix) return "a" + carry;
+    return prefix.slice(0, -1) + String.fromCharCode(prefix.charCodeAt(prefix.length - 1) + 1) + carry;
+  }
   const roman = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
   const index = roman.indexOf(marker);
   return index >= 0 ? roman[index + 1] : undefined;
@@ -34,7 +39,7 @@ function continueList(editor: EditorView): boolean {
   const cursor = editor.state.selection.main;
   if (editor.state.readOnly || !cursor.empty || editor.state.selection.ranges.length !== 1) return false;
   const line = editor.state.doc.lineAt(cursor.from);
-  const match = /^( *)([a-z]|[IVXLCDM]+)\.[ \t]+(.*)$/.exec(line.text);
+  const match = /^( *)([a-z]+|[IVXLCDM]+)\.[ \t]+(.*)$/.exec(line.text);
   if (!match || cursor.from !== line.to) return false;
   const [, indent, marker, text] = match as unknown as [string, string, string, string];
   const next = nextMarker(marker);
