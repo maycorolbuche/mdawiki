@@ -493,10 +493,11 @@ summary:focus-visible {
   background: transparent;
   border: 0;
   margin-inline: auto;
+  transition: all .24s ease;
 }
 
-.article-card.legacy-edit-page {
-  max-width: none;
+.article-card.edit-page {
+  max-width: 100%;
 }
 
 .article-toolbar {
@@ -1200,15 +1201,6 @@ summary:focus-visible {
 
 
 /* Original markItUp editor page, adapted only to the responsive Vue shell. */
-.legacy-edit-page .article-body {
-  padding: 25px;
-  min-height: 0;
-}
-
-.legacy-edit-page .legacy-edit-title {
-  margin-bottom: 20px;
-}
-
 .legacy-edit-badge {
   padding: 4px 10px;
   border-radius: 3px;
@@ -1377,10 +1369,6 @@ summary:focus-visible {
 }
 
 @media (max-width: 575px) {
-  .legacy-edit-page .article-body {
-    padding: 20px 15px;
-  }
-
   .legacy-edit-actions {
     gap: 10px;
   }
