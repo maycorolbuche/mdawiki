@@ -140,8 +140,9 @@ const categories = ref<Category[]>([]);
 const categoryOptions = ref<Category[] | null>(null);
 const templates = ref<PageTemplate[] | null>(null);
 const hasHonorTemplate = computed(() =>
-  templates.value?.some(({ template }) =>
-    template === "pathfinder_honor" || template === "adventurer_honor",
+  templates.value?.some(
+    ({ template }) =>
+      template === "pathfinder_honor" || template === "adventurer_honor",
   ),
 );
 const redirectSlug = ref<string | null>(null);
@@ -477,9 +478,8 @@ async function removeImage() {
               :value="slug"
             />
             <p v-if="hasHonorTemplate" class="legacy-edit-warning">
-              <span aria-hidden="true">×</span> Obs.: Não colocar respostas nas
-              especialidades. O foco desta página é somente as perguntas
-              conforme o manual.
+              <b>Nota:</b> Não colocar respostas nas especialidades. O foco
+              desta página é somente as perguntas conforme o manual.
             </p>
             <template v-if="media">
               <div class="legacy-image-editor">
