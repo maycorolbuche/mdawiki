@@ -3,7 +3,7 @@ const headers = {
   "access-control-allow-origin": "http://127.0.0.1:4173",
   "access-control-allow-credentials": "true",
 };
-async function setup(page: Page, categoryFields = {}) {
+async function setup(page: Page, categoryFields = {}, level = 1) {
   const writes: { path: string; body: any }[] = [];
   await page.route("http://127.0.0.1:8080/**", async (route) => {
     const request = route.request(),
@@ -20,7 +20,7 @@ async function setup(page: Page, categoryFields = {}) {
     let data: any = {};
     if (path.endsWith("/auth/session"))
       data = {
-        user: { ID: 1, NOME: "Editor", NIVEL: 1 },
+        user: { ID: 1, NOME: "Editor", NIVEL: level },
         csrf_token: "csrf-editor",
       };
     else if (path.endsWith("/editor"))
@@ -37,7 +37,9 @@ async function setup(page: Page, categoryFields = {}) {
       writes.push({ path, body: request.postDataJSON() });
       data = path.endsWith("/media")
         ? { url: "https://api.mda.wiki.br/media/wiki/nova.png" }
-        : { slug: "Teste", revision: 2 };
+        : path.endsWith("/ai/page-suggestion")
+          ? { source: "Texto atualizado", sources: [{ url: "https://example.org/manual", title: "Manual oficial" }] }
+          : { slug: "Teste", revision: 2 };
     } else
       data = {
         id: "teste",
@@ -144,7 +146,7 @@ test("a tela de imagem substitui o arquivo e mostra a versão anterior", async (
         headers,
         json: {
           data: {
-            user: { ID: 1, NOME: "Editor", NIVEL: 1 },
+            user: { ID: 1, NOME: "Editor", NIVEL: level },
             csrf_token: "csrf-editor",
           },
         },
@@ -379,4 +381,34 @@ test("Markdown editor continues alphabetical markers after z", async ({ page }) 
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page).toHaveURL(/\/Teste\/$/);
   expect(writes[0]?.body).toMatchObject({ source: "1. Basquete\n   z. Roubar a bola\n   aa. Faltas coletivas\n   ab. Armadilha" });
+});
+
+test("AI suggestions can be reviewed and applied to the Markdown editor before saving", async ({ page }) => {
+  const writes = await setup(page, { format: "markdown", ai_available: true }, 5);
+  await page.goto("/Teste/editar");
+  await page.getByRole("button", { name: "Sugerir com IA", exact: true }).click();
+  await page.getByLabel("O que a IA deve fazer?").fill("Atualize a introdução.");
+  await page.getByLabel("Pesquisar fontes na web").check();
+  await page.getByRole("button", { name: "Gerar sugestão" }).click();
+  await expect(page.getByRole("link", { name: "Manual oficial" })).toHaveAttribute("href", "https://example.org/manual");
+  expect(writes).toEqual([{
+    path: "/v1/ai/page-suggestion",
+    body: {
+      slug: "Teste",
+      title: "Especialidade de Modelagem e Fabricação de Sabão",
+      source: "Texto original",
+      prompt: "Atualize a introdução.",
+      search: true,
+    },
+  }]);
+  await page.getByRole("button", { name: "Aplicar ao editor" }).click();
+  await expect(page.getByLabel("Código Markdown")).toHaveText("Texto atualizado");
+  expect(writes).toHaveLength(1);
+});
+
+test("the editor hides AI when unavailable even for an admin", async ({ page }) => {
+  await setup(page, { format: "markdown", ai_available: false }, 5);
+  await page.goto("/Teste/editar");
+  await expect(page.getByLabel("Código Markdown")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sugerir com IA" })).toHaveCount(0);
 });
