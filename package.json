@@ -14,10 +14,14 @@
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "@codemirror/lang-markdown": "^6.5.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
     "@fontsource/open-sans": "^5.3.0",
     "@vue/server-renderer": "^3.5.0",
     "bootstrap": "^5.3.8",
     "bootstrap-icons": "^1.13.2",
+    "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
     "diff": "^9.0.0",
     "isomorphic-dompurify": "^4.7.0",

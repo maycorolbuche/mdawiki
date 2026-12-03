@@ -102,6 +102,20 @@ export function cleanArticleParts(html: string, topicsExpanded = false, separate
     ALLOW_ARIA_ATTR: false,
     RETURN_DOM: true,
   }) as HTMLElement
+  const siteUrl = import.meta.env?.VITE_SITE_URL
+  const siteHost = siteUrl ? URL.parse(siteUrl)?.hostname : undefined
+  for (const anchor of body.querySelectorAll('a[href]')) {
+    const destination = URL.parse(anchor.getAttribute('href')!)
+    if (!destination || !['http:', 'https:'].includes(destination.protocol)
+      || ['mda.wiki.br', 'www.mda.wiki.br', siteHost, globalThis.location?.hostname].includes(destination.hostname)) continue
+
+    anchor.setAttribute('target', '_blank')
+    anchor.setAttribute('rel', 'noopener noreferrer')
+    const icon = anchor.querySelector(':scope > i.bi-box-arrow-up-right') ?? body.ownerDocument.createElement('i')
+    icon.classList.add('bi', 'bi-box-arrow-up-right', 'ms-1', 'small')
+    icon.setAttribute('aria-hidden', 'true')
+    anchor.append(icon)
+  }
   // In legacy Mais Links blocks only the first line can be a disambiguation note.
   for (const block of body.querySelectorAll('.maislinks')) {
     const label = block.firstElementChild

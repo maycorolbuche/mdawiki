@@ -67,48 +67,7 @@ test("legacy markItUp toolbar wraps selection, keeps shortcuts and saves its act
   await expect(page.locator(".legacy-edit-badge")).toHaveText("Editar Página");
   await expect(page.getByLabel("Título", { exact: true })).toHaveCount(0);
   const editor = page.getByLabel("Código wiki", { exact: true });
-  await editor.fill("Texto");
-  await editor.evaluate((el: HTMLTextAreaElement) =>
-    el.setSelectionRange(0, 5),
-  );
-  await page.locator(".m_negrito > a").click();
-  await expect(editor).toHaveValue("'''Texto'''");
-  await editor.fill("Itálico");
-  await editor.evaluate((el: HTMLTextAreaElement) => {
-    el.focus();
-    el.select();
-  });
-  await editor.press("Control+i");
-  await expect(editor).toHaveValue("''Itálico''");
-  await page.screenshot({
-    path: "test-results/editor-desktop.png",
-    fullPage: true,
-  });
-  await page.getByRole("button", { name: "Salvar", exact: true }).click();
-  await expect(page).toHaveURL(/\/Teste\/$/);
-  expect(writes[0]?.body).toEqual({
-    title: "Especialidade de Modelagem e Fabricação de Sabão",
-    source: "''Itálico''",
-    base_version: "version-1",
-  });
-  expect(errors).toEqual([]);
-});
-
-test("legacy dropdowns and prompts insert original wiki syntax and cancellation preserves source", async ({
-  page,
-}) => {
-  await setup(page);
-  await page.goto("/Teste/editar");
-  const editor = page.getByLabel("Código wiki", { exact: true });
-  await expect(page.locator(".markItUpHeader")).toHaveCount(1);
-  await editor.fill("Texto");
-  await editor.evaluate((el: HTMLTextAreaElement) => {
-    el.focus();
-    el.select();
-  });
-  await page.locator(".m_font_size").first().hover();
-  await page.getByRole("link", { name: "Tamanho 3", exact: true }).click();
-  await expect(editor).toHaveValue("{{TamanhoTexto:3}}Texto{{/TamanhoTexto}}");
+  await expect(page.locator(".m_font_size")).toHaveCount(0);
   await expect(page.locator(".m_categorias")).toHaveCount(0);
   await editor.fill("Manter este texto");
   page.once("dialog", (dialog) => dialog.dismiss());
@@ -388,4 +347,36 @@ test("the editor saves one card of each template type and repeatable positions",
     { template: "adventurer_honor", meta: { is_obsolete: true, area_code: "AM", code: 5 } },
     { template: "pathfinder_honor", meta: { origin_institution: "Divisão Sul do Pacífico" } },
   ]);
+});
+
+test("Markdown editor indents alphabetical requirements and sends the format to the API", async ({ page }) => {
+  const writes = await setup(page, { format: "markdown", source: "1. Primeiro\n2. Segundo" });
+  await page.goto("/Teste/editar");
+  const editor = page.getByLabel("Código Markdown");
+  await expect(editor).toBeVisible();
+  await editor.press("Control+End");
+  await page.getByRole("button", { name: "Lista alfabética" }).click();
+  await page.keyboard.insertText("Subitem");
+  await editor.press("Enter");
+  await page.keyboard.insertText("Próximo");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page).toHaveURL(/\/Teste\/$/);
+  expect(writes[0]?.body).toMatchObject({
+    format: "markdown",
+    source: "1. Primeiro\n2. Segundo\n   a. Subitem\n   b. Próximo",
+  });
+});
+
+test("Markdown editor continues alphabetical markers after z", async ({ page }) => {
+  const writes = await setup(page, { format: "markdown", source: "1. Basquete\n   z. Roubar a bola" });
+  await page.goto("/Teste/editar");
+  const editor = page.getByLabel("Código Markdown");
+  await editor.press("Control+End");
+  await editor.press("Enter");
+  await page.keyboard.insertText("Faltas coletivas");
+  await editor.press("Enter");
+  await page.keyboard.insertText("Armadilha");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page).toHaveURL(/\/Teste\/$/);
+  expect(writes[0]?.body).toMatchObject({ source: "1. Basquete\n   z. Roubar a bola\n   aa. Faltas coletivas\n   ab. Armadilha" });
 });

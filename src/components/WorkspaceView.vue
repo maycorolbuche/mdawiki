@@ -11,15 +11,26 @@ import {
 } from "vue";
 import { useRoute, useRouter, onBeforeRouteLeave } from "vue-router";
 import { diffLines } from "diff";
+const MarkdownEditor = defineAsyncComponent(
+  () => import("./MarkdownEditor.vue"),
+);
 const LegacyWikiEditor = defineAsyncComponent(
   () => import("./LegacyWikiEditor.vue"),
 );
-import { RequestError, userRole, type SessionClient } from "../services/session";
+import {
+  RequestError,
+  userRole,
+  type SessionClient,
+} from "../services/session";
 import CategoryEditor from "./CategoryEditor.vue";
 import AuthorAvatar from "./AuthorAvatar.vue";
 import PageTemplateEditor from "./PageTemplateEditor.vue";
 import PageRedirectEditor from "./PageRedirectEditor.vue";
-import { describeTemplate, templateLabels, type PageTemplate } from "../services/page-templates";
+import {
+  describeTemplate,
+  templateLabels,
+  type PageTemplate,
+} from "../services/page-templates";
 import RevisionComparison from "./RevisionComparison.vue";
 import RevisionMetadata from "./RevisionMetadata.vue";
 import WorkspaceModal from "./WorkspaceModal.vue";
@@ -73,6 +84,9 @@ async function preview() {
   try {
     const result = await api.request(endpoint.value + "/preview", "POST", {
       source: source.value,
+      ...(!media.value && format.value === "markdown"
+        ? { format: "markdown" }
+        : {}),
       ...(templates.value === null ? {} : { templates: templates.value }),
     });
     if (generation !== previewGeneration) return;
@@ -86,10 +100,28 @@ async function preview() {
     if (generation === previewGeneration) previewBusy.value = false;
   }
 }
-function showRevision(revision: any) {
+async function showRevision(revision: any) {
   closeModal();
   selected.value = revision;
   modal.value = "revision";
+  previewHtml.value = "";
+  previewError.value = "";
+  if (media.value || revision.id == null) return;
+  const generation = ++previewGeneration;
+  previewBusy.value = true;
+  try {
+    const data = await api.request(
+      endpoint.value + "/history?revision=" + encodeURIComponent(revision.id),
+    );
+    if (generation === previewGeneration && typeof data?.html === "string")
+      previewHtml.value = cleanArticle(data.html);
+  } catch {
+    if (generation === previewGeneration)
+      previewError.value =
+        "Não foi possível carregar a visualização da revisão.";
+  } finally {
+    if (generation === previewGeneration) previewBusy.value = false;
+  }
 }
 function showComparison() {
   closeModal();
@@ -108,6 +140,12 @@ type Category = { slug?: string; title: string };
 const categories = ref<Category[]>([]);
 const categoryOptions = ref<Category[] | null>(null);
 const templates = ref<PageTemplate[] | null>(null);
+const hasHonorTemplate = computed(() =>
+  templates.value?.some(
+    ({ template }) =>
+      template === "pathfinder_honor" || template === "adventurer_honor",
+  ),
+);
 const redirectSlug = ref<string | null>(null);
 const originalRedirect = ref<string | null>(null);
 const supportsRedirect = ref(false);
@@ -115,28 +153,45 @@ const originalTemplates = ref("null");
 const originalCategories = ref<Category[]>(categories.value);
 const categoryEditor = ref<InstanceType<typeof CategoryEditor>>();
 const dirty = computed(
-  () => source.value !== original.value || title.value !== originalTitle.value || categories.value !== originalCategories.value
-    || JSON.stringify(templates.value) !== originalTemplates.value || redirectSlug.value !== originalRedirect.value,
+  () =>
+    source.value !== original.value ||
+    title.value !== originalTitle.value ||
+    categories.value !== originalCategories.value ||
+    JSON.stringify(templates.value) !== originalTemplates.value ||
+    redirectSlug.value !== originalRedirect.value,
 );
-const historyCategories = computed(() => revisions.value.map((revision, index) => {
-  const current: RevisionCategory[] | undefined = revision.categories;
-  const previous: RevisionCategory[] | undefined = revisions.value[index + 1]?.categories;
-  const previousKeys = new Set(previous?.map(category => category.key));
-  const currentKeys = new Set(current?.map(category => category.key));
+const historyCategories = computed(() =>
+  revisions.value.map((revision, index) => {
+    const current: RevisionCategory[] | undefined = revision.categories;
+    const previous: RevisionCategory[] | undefined =
+      revisions.value[index + 1]?.categories;
+    const previousKeys = new Set(previous?.map((category) => category.key));
+    const currentKeys = new Set(current?.map((category) => category.key));
 
-  return {
-    revision,
-    current: current?.map(category => ({
-      ...category,
-      added: previous !== undefined && !previousKeys.has(category.key),
-    })),
-    removed: current === undefined ? [] : (previous ?? []).filter(category => !currentKeys.has(category.key)),
-  };
-}));
+    return {
+      revision,
+      current: current?.map((category) => ({
+        ...category,
+        added: previous !== undefined && !previousKeys.has(category.key),
+      })),
+      removed:
+        current === undefined
+          ? []
+          : (previous ?? []).filter(
+              (category) => !currentKeys.has(category.key),
+            ),
+    };
+  }),
+);
 const loaded = ref(false);
-const showEditorSidebar = computed(() =>
-  loaded.value && !loading.value && !loginRequired.value && !historyMode.value
-  && !media.value && (categoryOptions.value !== null || templates.value !== null)
+const showEditorSidebar = computed(
+  () =>
+    loaded.value &&
+    !loading.value &&
+    !loginRequired.value &&
+    !historyMode.value &&
+    !media.value &&
+    (categoryOptions.value !== null || templates.value !== null),
 );
 const changes = computed(() => {
   const a =
@@ -145,7 +200,11 @@ const changes = computed(() => {
     b =
       revisions.value.find((r) => Number(r.id) === Number(newer.value))
         ?.source || "";
-  return compare.value ? diffLines(a.replace(/\r\n?/g, "\n"), b.replace(/\r\n?/g, "\n"), { timeout: 1000 }) || [] : [];
+  return compare.value
+    ? diffLines(a.replace(/\r\n?/g, "\n"), b.replace(/\r\n?/g, "\n"), {
+        timeout: 1000,
+      }) || []
+    : [];
 });
 const olderRevision = computed(() =>
   revisions.value.find((r) => Number(r.id) === Number(older.value)),
@@ -225,7 +284,11 @@ async function save() {
   categoryEditor.value?.commit();
   await persist(source.value);
 }
-async function persist(nextSource: string, nextTemplates = templates.value, nextRedirect = redirectSlug.value): Promise<boolean> {
+async function persist(
+  nextSource: string,
+  nextTemplates = templates.value,
+  nextRedirect = redirectSlug.value,
+): Promise<boolean> {
   busy.value = true;
   error.value = "";
   saveNotice.value = "";
@@ -233,11 +296,21 @@ async function persist(nextSource: string, nextTemplates = templates.value, next
     const result = await api.request(endpoint.value, "PUT", {
       title: title.value,
       source: nextSource,
-      ...(!media.value && categoryOptions.value !== null
-        ? { categories: categories.value.map((category) => category.slug || category.title) }
+      ...(!media.value && format.value === "markdown"
+        ? { format: "markdown" }
         : {}),
-      ...(supportsRedirect.value && (nextRedirect !== originalRedirect.value || !/\{\{\{Redirecionar:/i.test(nextSource))
-        ? { redirect_slug: nextRedirect } : {}),
+      ...(!media.value && categoryOptions.value !== null
+        ? {
+            categories: categories.value.map(
+              (category) => category.slug || category.title,
+            ),
+          }
+        : {}),
+      ...(supportsRedirect.value &&
+      (nextRedirect !== originalRedirect.value ||
+        !/\{\{\{Redirecionar:/i.test(nextSource))
+        ? { redirect_slug: nextRedirect }
+        : {}),
       ...(nextTemplates === null ? {} : { templates: nextTemplates }),
       base_version: version.value,
     });
@@ -254,7 +327,9 @@ async function persist(nextSource: string, nextTemplates = templates.value, next
         "Não foram detectadas alterações na página. Nenhuma revisão foi criada.";
       return true;
     }
-    await router.push("/" + encodeURIComponent(result.slug || slug.value) + "/");
+    await router.push(
+      "/" + encodeURIComponent(result.slug || slug.value) + "/",
+    );
     return true;
   } catch (e) {
     error.value = (e as Error).message;
@@ -270,7 +345,8 @@ function confirmDelete() {
 }
 async function deletePage() {
   if (busy.value) return;
-  if (await persist("", templates.value === null ? null : [], null)) closeModal();
+  if (await persist("", templates.value === null ? null : [], null))
+    closeModal();
 }
 async function more() {
   busy.value = true;
@@ -295,7 +371,9 @@ async function restore(id: number) {
       revision: id,
       base_version: version.value,
     });
-    await router.push("/" + encodeURIComponent(result.slug || slug.value) + "/");
+    await router.push(
+      "/" + encodeURIComponent(result.slug || slug.value) + "/",
+    );
   } catch (e) {
     error.value = (e as Error).message;
   } finally {
@@ -336,13 +414,11 @@ async function removeImage() {
 </script>
 <template>
   <div class="article-layout" :class="{ 'has-relations': showEditorSidebar }">
-    <section
-      class="card article-card"
-      :class="{ 'legacy-edit-page': !historyMode }"
-    >
+    <section class="card article-card" :class="{ 'edit-page': !historyMode }">
       <nav class="article-toolbar" aria-label="Ações da página">
         <RouterLink class="article-action" :to="`/${encodeURIComponent(slug)}/`"
-          ><i class="bi bi-arrow-left" aria-hidden="true"></i> Voltar</RouterLink
+          ><i class="bi bi-arrow-left" aria-hidden="true"></i>
+          Voltar</RouterLink
         >
         <button
           v-if="!historyMode"
@@ -371,7 +447,8 @@ async function removeImage() {
         <h1 v-else class="legacy-edit-title">
           {{ media ? "Imagem: " : "" }}{{ title || slug.replaceAll("_", " ") }}
           <span class="legacy-edit-badge"
-            >{{ loaded && !pageExists ? "Criar" : "Editar" }} {{ media ? "Imagem" : "Página" }}</span
+            >{{ loaded && !pageExists ? "Criar" : "Editar" }}
+            {{ media ? "Imagem" : "Página" }}</span
           >
         </h1>
         <p v-if="saveNotice" class="alert alert-info" role="status">
@@ -388,17 +465,22 @@ async function removeImage() {
           <form v-if="!historyMode" id="frm_edit" @submit.prevent="save">
             <label v-if="!pageExists && !media" class="form-label d-block mb-3">
               Título da página
-              <input v-model="title" name="nome" class="form-control" maxlength="250" required />
+              <input
+                v-model="title"
+                name="nome"
+                class="form-control"
+                maxlength="250"
+                required
+              />
             </label>
             <input v-else type="hidden" name="nome" :value="title" /><input
               type="hidden"
               name="nome_url"
               :value="slug"
             />
-            <p class="legacy-edit-warning">
-              <span aria-hidden="true">×</span> Obs.: Não colocar respostas nas
-              especialidades. O foco desta página é somente as perguntas conforme
-              o manual.
+            <p v-if="hasHonorTemplate" class="legacy-edit-warning">
+              <b>Nota:</b> Não colocar respostas nas especialidades. O foco
+              desta página é somente as perguntas conforme o manual.
             </p>
             <template v-if="media">
               <div class="legacy-image-editor">
@@ -447,7 +529,14 @@ async function removeImage() {
               <p v-if="busy" role="status">Aguarde…</p>
             </template>
             <template v-else>
+              <MarkdownEditor
+                v-if="format === 'markdown'"
+                v-model="source"
+                :key="slug"
+                :disabled="busy"
+              />
               <LegacyWikiEditor
+                v-else
                 v-model="source"
                 :key="slug"
                 :disabled="busy"
@@ -477,7 +566,14 @@ async function removeImage() {
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="({ revision: r, current, removed }) in historyCategories" :key="r.id">
+                  <tr
+                    v-for="{
+                      revision: r,
+                      current,
+                      removed,
+                    } in historyCategories"
+                    :key="r.id"
+                  >
                     <td>
                       <input
                         v-model="older"
@@ -498,21 +594,43 @@ async function removeImage() {
                     <td>
                       <span class="history-author">
                         <AuthorAvatar :photo="r.author_photo" />
-                        <RouterLink v-if="r.author_profile_id" :to="'/u/' + r.author_profile_id">{{ r.author || "Usuário" }}</RouterLink>
+                        <RouterLink
+                          v-if="r.author_profile_id"
+                          :to="'/u/' + r.author_profile_id"
+                          >{{ r.author || "Usuário" }}</RouterLink
+                        >
                         <span v-else>{{ r.author || "Usuário" }}</span>
                       </span>
                     </td>
                     <td class="history-categories">
                       <template v-if="current">
-                        <ul v-if="current.length || removed.length"
-                          class="list-unstyled d-flex flex-wrap gap-1 mb-0">
-                          <li v-for="category in current" :key="category.key"
-                            class="history-category" :class="{ 'history-category-added': category.added }">
-                            <template v-if="category.added"><span aria-hidden="true">+ </span><span class="visually-hidden">Adicionada: </span></template>{{ category.title }}
+                        <ul
+                          v-if="current.length || removed.length"
+                          class="list-unstyled d-flex flex-wrap gap-1 mb-0"
+                        >
+                          <li
+                            v-for="category in current"
+                            :key="category.key"
+                            class="history-category"
+                            :class="{
+                              'history-category-added': category.added,
+                            }"
+                          >
+                            <template v-if="category.added"
+                              ><span aria-hidden="true">+ </span
+                              ><span class="visually-hidden"
+                                >Adicionada:
+                              </span></template
+                            >{{ category.title }}
                           </li>
-                          <li v-for="category in removed" :key="category.key"
-                            class="history-category history-category-removed">
-                            <span aria-hidden="true">− </span><span class="visually-hidden">Removida: </span>{{ category.title }}
+                          <li
+                            v-for="category in removed"
+                            :key="category.key"
+                            class="history-category history-category-removed"
+                          >
+                            <span aria-hidden="true">− </span
+                            ><span class="visually-hidden">Removida: </span
+                            >{{ category.title }}
                           </li>
                         </ul>
                         <span v-else class="text-muted">Nenhuma</span>
@@ -521,7 +639,9 @@ async function removeImage() {
                     </td>
                     <td class="history-character-count text-end">
                       {{
-                        Array.from(r.source || "").length.toLocaleString("pt-BR")
+                        Array.from(r.source || "").length.toLocaleString(
+                          "pt-BR",
+                        )
                       }}
                     </td>
                     <td>{{ formatRevisionDate(r.created_at) }}</td>
@@ -577,11 +697,29 @@ async function removeImage() {
         </div>
       </div>
     </section>
-    <aside v-if="showEditorSidebar" class="page-relations" aria-label="Opções de edição">
-      <CategoryEditor v-if="categoryOptions" ref="categoryEditor" v-model="categories"
-        :options="categoryOptions" :disabled="busy" />
-      <PageRedirectEditor v-if="supportsRedirect" v-model="redirectSlug" :source-slug="slug" :disabled="busy" />
-      <PageTemplateEditor v-if="templates" v-model="templates" :disabled="busy" />
+    <aside
+      v-if="showEditorSidebar"
+      class="page-relations"
+      aria-label="Opções de edição"
+    >
+      <CategoryEditor
+        v-if="categoryOptions"
+        ref="categoryEditor"
+        v-model="categories"
+        :options="categoryOptions"
+        :disabled="busy"
+      />
+      <PageRedirectEditor
+        v-if="supportsRedirect"
+        v-model="redirectSlug"
+        :source-slug="slug"
+        :disabled="busy"
+      />
+      <PageTemplateEditor
+        v-if="templates"
+        v-model="templates"
+        :disabled="busy"
+      />
     </aside>
   </div>
   <WorkspaceModal
@@ -634,32 +772,47 @@ async function removeImage() {
           v-html="previewHtml"
       /></template>
     </template>
-    <RevisionComparison
-      v-else-if="modal === 'compare'"
-      :changes="changes"
-      :older="older"
-      :newer="newer"
-      :older-revision="olderRevision"
-      :newer-revision="newerRevision"
-    />
+    <template v-else-if="modal === 'compare'">
+      <RevisionComparison
+        :changes="changes"
+        :older="older"
+        :newer="newer"
+        :older-revision="olderRevision"
+        :newer-revision="newerRevision"
+      />
+    </template>
     <template v-else-if="selected"
       ><RevisionMetadata :revision="selected" />
-      <p v-if="selected.redirect_slug"><strong>Redirecionar para:</strong> {{ selected.redirect_slug }}</p>
+      <p v-if="selected.redirect_slug">
+        <strong>Redirecionar para:</strong> {{ selected.redirect_slug }}
+      </p>
       <template v-if="selected.categories">
         <h3 class="h6">Categorias</h3>
         <ul v-if="selected.categories.length">
-          <li v-for="category in selected.categories" :key="category.key">{{ category.title }}</li>
+          <li v-for="category in selected.categories" :key="category.key">
+            {{ category.title }}
+          </li>
         </ul>
         <p v-else>Nenhuma categoria</p>
       </template>
       <template v-if="selected.templates?.length">
         <h3 class="h6">Templates</h3>
-        <section v-for="item in (selected.templates as PageTemplate[])" :key="item.template">
+        <section
+          v-for="item in selected.templates as PageTemplate[]"
+          :key="item.template"
+        >
           <strong>{{ templateLabels[item.template] }}</strong>
           <p class="template-summary">{{ describeTemplate(item) }}</p>
         </section>
       </template>
-      <pre class="revision-source">{{ selected.source }}</pre>
+      <p v-if="previewBusy" role="status">Carregando revisão…</p>
+      <p v-else-if="previewError" class="text-danger">{{ previewError }}</p>
+      <div v-if="previewHtml" class="wiki-content" v-html="previewHtml" />
+      <details v-if="previewHtml">
+        <summary>Código-fonte</summary>
+        <pre class="revision-source">{{ selected.source }}</pre>
+      </details>
+      <pre v-else class="revision-source">{{ selected.source }}</pre>
     </template>
     <template v-if="modal === 'delete'" #footer>
       <button
@@ -683,7 +836,10 @@ async function removeImage() {
 </template>
 
 <style scoped>
-.template-summary { white-space: pre-line; overflow-wrap: anywhere; }
+.template-summary {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .workspace-image-preview {
   max-width: 100%;
   height: auto;
