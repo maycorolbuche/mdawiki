@@ -1209,6 +1209,8 @@ summary:focus-visible {
   font-size: 14px;
   font-weight: 600;
   vertical-align: middle;
+  vertical-align: middle;
+  text-wrap: nowrap;
 }
 
 .legacy-edit-warning {
