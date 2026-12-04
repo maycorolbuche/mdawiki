@@ -28,7 +28,7 @@ test('public lists show video thumbnails and mark missing destinations', async (
   const fixtures = {
     videos: { id: 1, slug: 'Artigo', title: 'Artigo com vídeo', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' },
     imagens_inexistentes: { id: 2, slug: 'Imagem-Ausente', title: 'Imagem ausente' },
-    links_inexistentes: { id: 3, slug: 'Pagina-Ausente', title: 'Página ausente' },
+    links_inexistentes: { id: 3, slug: 'Associação-da-Califórnia', title: 'Associação da Califórnia' },
   }
   await page.route('https://i.ytimg.com/**', route => route.fulfill({
     contentType: 'image/svg+xml',
@@ -51,9 +51,10 @@ test('public lists show video thumbnails and mark missing destinations', async (
 
   for (const [path, name, href] of [
     ['imagens-inexistentes', 'Imagem ausente', '/i/Imagem-Ausente'],
-    ['links-inexistentes', 'Página ausente', '/Pagina-Ausente/'],
+    ['links-inexistentes', 'Associação da Califórnia', '/Associa%C3%A7%C3%A3o-da-Calif%C3%B3rnia/'],
   ]) {
     await page.goto('/l/' + path + '/')
+    if (path === 'links-inexistentes') await expect(page.getByRole('heading', { name: 'Páginas inexistentes' })).toBeVisible()
     const link = page.getByRole('link', { name, exact: true })
     await expect(link).toHaveAttribute('href', href)
     await expect(link).toHaveClass(/text-danger/)

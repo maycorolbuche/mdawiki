@@ -389,7 +389,7 @@ test('a página inexistente oferece dois botões de criação e abre o formulár
     return { status: 404, error: { code: 'not_found', message: 'Página não encontrada.' } }
   }, true)
   await page.goto('/Esd/')
-  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Esd' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Criar Página', exact: true })).toHaveCount(2)
   await page.locator('.article-body').getByRole('link', { name: 'Criar Página' }).click()
   await expect(page).toHaveURL(/\/Esd\/editar$/)

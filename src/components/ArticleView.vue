@@ -18,7 +18,7 @@ import {
   type SessionClient,
 } from "../services/session";
 import PageRelations from "./PageRelations.vue";
-import type { Page, Snapshot } from "../types/page";
+import type { MissingPage, Page, Snapshot } from "../types/page";
 
 const route = useRoute();
 const router = useRouter();
@@ -31,7 +31,8 @@ const page = ref<Page | null>(
 const loading = ref(false);
 const rebuilding = ref(false);
 const rebuildError = ref("");
-const missing = ref(false);
+const missing = ref<MissingPage | null>(null);
+const relations = computed(() => page.value ?? missing.value);
 const failed = ref(false);
 const topicsExpanded = ref(false);
 const articleContent = computed(() =>
@@ -53,13 +54,12 @@ const studyMaterial = computed(() => {
 });
 const hasRelations = computed(
   () =>
-    page.value &&
     [
-      page.value.categories,
-      page.value.mentions,
-      page.value.related_pages,
-      page.value.missing_links,
-      page.value.image_usage,
+      page.value?.categories,
+      relations.value?.mentions,
+      page.value?.related_pages,
+      page.value?.missing_links,
+      page.value?.image_usage,
     ].some((links) => links?.length),
 );
 const reserved = computed(() => Array.from(slug.value).length === 1);
@@ -112,7 +112,7 @@ function updateMetadata(value: Page | null) {
     ?.setAttribute("content", value ? "article" : "website");
   document.title = value
     ? `${value.title} — MDAWiki`
-    : "Página não encontrada — MDAWiki";
+    : `${missing.value?.title || "Página não encontrada"} — MDAWiki`;
   for (const [selector, attribute, content] of [
     ['meta[name="description"]', "content", value?.description || ""],
     ['meta[property="og:title"]', "content", value?.title || "MDAWiki"],
@@ -136,7 +136,7 @@ async function refresh() {
   controller = request;
   loading.value = true;
   failed.value = false;
-  missing.value = false;
+  missing.value = null;
   const timeout = setTimeout(() => request.abort(new Error("timeout")), 15000);
   try {
     if (!snapshot.apiBaseUrl) throw new Error("API not configured");
@@ -196,7 +196,10 @@ async function refresh() {
     ) {
       session.articles.remove(requestedSlug);
       page.value = null;
-      missing.value = true;
+      missing.value = error.page ?? {
+        title: requestedSlug.replace(/[-_]+/g, " "),
+        mentions: [],
+      };
       updateMetadata(null);
     } else {
       failed.value = true;
@@ -256,7 +259,7 @@ watch(slug, () => {
   rebuildError.value = "";
   topicsExpanded.value = false;
   page.value = snapshot.page?.slug === slug.value ? snapshot.page : null;
-  missing.value = false;
+  missing.value = null;
   failed.value = false;
   if (mounted) {
     restoreCachedPage();
@@ -473,7 +476,7 @@ function followArticleLink(event: MouseEvent) {
           </section>
         </template>
         <template v-else-if="missing">
-          <h1>Página não encontrada</h1>
+          <h1>{{ missing.title }}</h1>
           <p>Este artigo não existe ou não está disponível.</p>
           <div
             v-if="!reserved && userRole(session.state.user) !== 'reader'"
@@ -487,7 +490,7 @@ function followArticleLink(event: MouseEvent) {
         <p v-else-if="!failed" role="status">Carregando artigo…</p>
       </div>
     </article>
-    <PageRelations v-if="page" :page="page" />
+    <PageRelations v-if="relations" :page="relations" />
   </div>
 </template>
 
