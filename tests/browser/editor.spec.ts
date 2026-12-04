@@ -54,72 +54,17 @@ async function setup(page: Page, categoryFields = {}, level = 1) {
   return writes;
 }
 
-test("legacy markItUp toolbar wraps selection, keeps shortcuts and saves its actual value", async ({
-  page,
-}) => {
-  const writes = await setup(page);
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.setViewportSize({ width: 1535, height: 1000 });
-  await page.goto("/Teste/editar");
-  await expect(page.locator(".markItUpHeader")).toHaveCount(1);
-  await expect(page.locator(".legacy-edit-title")).toContainText(
-    "Especialidade de Modelagem e Fabricação de Sabão",
-  );
-  await expect(page.locator(".legacy-edit-badge")).toHaveText("Editar Página");
-  await expect(page.getByLabel("Título", { exact: true })).toHaveCount(0);
-  const editor = page.getByLabel("Código wiki", { exact: true });
-  await expect(page.locator(".m_font_size")).toHaveCount(0);
-  await expect(page.locator(".m_categorias")).toHaveCount(0);
-  await editor.fill("Manter este texto");
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await page.locator(".m_imagem > a").click();
-  await expect(editor).toHaveValue("Manter este texto");
-  await editor.fill("");
-  await page.locator(".m_tabela").first().hover();
-  await page
-    .getByRole("link", { name: "Tabela sem bordas", exact: true })
-    .click();
-  await expect(editor).toHaveValue(
-    "{|\n|!!-\n|Celula 1,1\n|Celula 2,1\n|!!-\n|Celula 2,1\n|Celula 2,2\n|}",
-  );
-});
-
-test("editor remounts once through SPA navigation and fits mobile viewport", async ({
-  page,
-}) => {
+test("Markdown editor remounts through SPA navigation and fits mobile", async ({ page }) => {
   await setup(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/Teste/editar");
-  await expect(page.locator(".markItUpHeader")).toHaveCount(1);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await page.locator(".m_objeto").first().hover();
-  await expect(
-    page.getByRole("link", {
-      name: "Especialidade Desbravadores",
-      exact: true,
-    }),
-  ).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await page.mouse.move(380, 70);
-  await page.screenshot({
-    path: "test-results/editor-mobile.png",
-    fullPage: true,
-  });
+  const editor = page.getByLabel("Código Markdown");
+  await expect(editor).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("link", { name: "Voltar", exact: true }).click();
   await page.goBack();
-  await expect(page.locator(".markItUpHeader")).toHaveCount(1);
-  await expect(page.getByLabel("Código wiki", { exact: true })).toHaveValue(
-    "Texto original",
-  );
+  await expect(editor).toHaveCount(1);
+  await expect(editor).toHaveText("Texto original");
 });
 
 test("a tela de imagem substitui o arquivo e mostra a versão anterior", async ({

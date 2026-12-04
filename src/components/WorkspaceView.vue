@@ -14,9 +14,6 @@ import { diffLines } from "diff";
 const MarkdownEditor = defineAsyncComponent(
   () => import("./MarkdownEditor.vue"),
 );
-const LegacyWikiEditor = defineAsyncComponent(
-  () => import("./LegacyWikiEditor.vue"),
-);
 import {
   RequestError,
   userRole,
@@ -58,7 +55,6 @@ const title = ref(""),
   compare = ref(false),
   selected = ref<any>(null);
 const originalTitle = ref(""),
-  format = ref("wiki"),
   saveNotice = ref(""),
   pageExists = ref(false);
 const modal = ref<"preview" | "revision" | "compare" | "delete" | "ai" | null>(null);
@@ -141,9 +137,7 @@ async function preview() {
   try {
     const result = await api.request(endpoint.value + "/preview", "POST", {
       source: source.value,
-      ...(!media.value && format.value === "markdown"
-        ? { format: "markdown" }
-        : {}),
+      ...(!media.value ? { format: "markdown" } : {}),
       ...(templates.value === null ? {} : { templates: templates.value }),
     });
     if (generation !== previewGeneration) return;
@@ -309,7 +303,6 @@ async function load() {
       source.value = data.source;
       original.value = data.source;
       media.value = data.media;
-      format.value = data.format || "wiki";
       aiUserId.value = data.ai_available === true && userRole(api.state.user) === "admin"
         ? api.state.user?.ID : undefined;
     }
@@ -356,9 +349,7 @@ async function persist(
     const result = await api.request(endpoint.value, "PUT", {
       title: title.value,
       source: nextSource,
-      ...(!media.value && format.value === "markdown"
-        ? { format: "markdown" }
-        : {}),
+      ...(!media.value ? { format: "markdown" } : {}),
       ...(!media.value && categoryOptions.value !== null
         ? {
             categories: categories.value.map(
@@ -590,22 +581,13 @@ async function removeImage() {
             </template>
             <template v-else>
               <MarkdownEditor
-                v-if="format === 'markdown'"
                 v-model="source"
                 :key="slug"
                 :disabled="busy"
-              />
-              <LegacyWikiEditor
-                v-else
-                v-model="source"
-                :key="slug"
-                :disabled="busy"
-                :label="format === 'html' ? 'Código HTML' : 'Código wiki'"
-                @error="error = $event"
               />
               <div class="legacy-edit-actions gap-2">
                 <button
-                  v-if="aiAvailable && api.state.user && format === 'markdown' && !redirectSlug"
+                  v-if="aiAvailable && api.state.user && !redirectSlug"
                   type="button"
                   class="btn btn-outline-primary"
                   :disabled="busy"
