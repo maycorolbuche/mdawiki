@@ -478,3 +478,20 @@ test('administrators can sort missing pages by reference count or name', async (
   await page.getByRole('button', { name: 'Ordenar nomes de Z a A' }).click()
   await expect(first.getByRole('link')).toHaveText('Segunda')
 })
+
+test('administrators open the uncategorized page grid from the menu', async ({ page }) => {
+  await mock(page, () => ({}), true, { ...user, NIVEL: 5, role: 'admin' } as typeof user & { role: string })
+  await page.route('http://127.0.0.1:8080/v1/admin/pages?**', route => {
+    expect(new URL(route.request().url()).searchParams.get('uncategorized')).toBe('1')
+    return route.fulfill({ headers, json: { data: {
+      items: [{ id: 1, slug: 'Artigo-Sem-Categoria', title: 'Artigo sem categoria', characters: 42, categories: [] }],
+      page: 1, page_size: 30, total: 1,
+    } } })
+  })
+  await page.goto('/a/')
+  await page.getByRole('main').getByRole('link', { name: 'Páginas sem categoria', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Páginas sem categoria' })).toBeVisible()
+  const grid = page.getByRole('table')
+  await expect(grid.getByRole('link', { name: 'Artigo sem categoria' })).toHaveAttribute('href', '/Artigo-Sem-Categoria/')
+  await expect(grid.getByRole('cell', { name: '42' })).toBeVisible()
+})

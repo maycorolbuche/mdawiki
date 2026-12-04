@@ -44,6 +44,7 @@ export function createApplication(snapshot: Snapshot, server = false, hydrate = 
       { path: '/a/non-existent-images', component: AdminView, meta: { adminMissingImages: true } },
       { path: '/a/images', component: AdminView, meta: { adminImages: true } },
       { path: '/a/non-existent-pages', component: AdminView, meta: { adminMissingPages: true } },
+      { path: '/a/uncategorized-pages', component: AdminView, meta: { adminUncategorizedPages: true } },
       { path: '/a/pages', component: AdminView, meta: { adminPages: true } },
       { path: '/a/users', component: AdminView, meta: { adminUsers: true } },
       { path: '/a/disambiguations', component: AdminView, meta: { adminDisambiguations: true } },

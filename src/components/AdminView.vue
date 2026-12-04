@@ -61,6 +61,7 @@ const disambiguations = computed(() => route.meta.adminDisambiguations === true)
 const missingImages = computed(() => route.meta.adminMissingImages === true);
 const images = computed(() => route.meta.adminImages === true);
 const missingPages = computed(() => route.meta.adminMissingPages === true);
+const uncategorizedPages = computed(() => route.meta.adminUncategorizedPages === true);
 const pages = computed(() => route.meta.adminPages === true);
 const users = computed(() => route.meta.adminUsers === true);
 const files = computed(() => route.meta.adminFiles === true);
@@ -196,6 +197,7 @@ watch(files, (enabled) => {
                   ? "Imagens"
                   : missingImages
                     ? "Imagens inexistentes"
+                    : uncategorizedPages ? "Páginas sem categoria"
                     : missingPages ? "Páginas inexistentes"
                     : disambiguations ? "Desambiguações" : "Administração"
         }}
@@ -215,13 +217,14 @@ watch(files, (enabled) => {
         <AdminImagesView v-if="images" />
         <AdminMissingImagesView v-else-if="missingImages" />
         <AdminMissingPagesView v-else-if="missingPages" />
-        <AdminPagesView v-else-if="pages" />
+        <AdminPagesView v-else-if="pages || uncategorizedPages" :key="route.path" :uncategorized="uncategorizedPages" />
         <AdminDisambiguationsView v-else-if="disambiguations" />
         <AdminUsersView v-else-if="users" />
         <ul v-else-if="!files" class="article-list">
           <li><RouterLink to="/a/images">Imagens</RouterLink></li>
           <li><RouterLink to="/a/non-existent-images">Imagens inexistentes</RouterLink></li>
           <li><RouterLink to="/a/pages">Páginas</RouterLink></li>
+          <li><RouterLink to="/a/uncategorized-pages">Páginas sem categoria</RouterLink></li>
           <li><RouterLink to="/a/non-existent-pages">Páginas inexistentes</RouterLink></li>
           <li><RouterLink to="/a/disambiguations">Desambiguações</RouterLink></li>
           <li><RouterLink to="/a/users">Usuários</RouterLink></li>
