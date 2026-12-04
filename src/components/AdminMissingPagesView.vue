@@ -9,24 +9,37 @@ const api = inject<SessionClient>('session')!
 const result = ref<Result>()
 const search = ref('')
 const appliedSearch = ref('')
-const order = ref<'asc' | 'desc'>('desc')
+type Sort = { field: 'title' | 'references'; order: 'asc' | 'desc' }
+const sort = ref<Sort>({ field: 'references', order: 'desc' })
 const busy = ref(false)
 const error = ref('')
 const pages = computed(() => result.value ? Math.max(1, Math.ceil(result.value.total / result.value.page_size)) : 1)
 const number = new Intl.NumberFormat('pt-BR')
 
-async function load(page = 1, direction = order.value) {
+async function load(page = 1, nextSort = sort.value) {
   busy.value = true
   error.value = ''
   try {
-    const query = new URLSearchParams({ q: appliedSearch.value, order: direction, page: String(page) })
+    const query = new URLSearchParams({ q: appliedSearch.value, sort: nextSort.field, order: nextSort.order, page: String(page) })
     result.value = await api.request('/admin/non-existent-pages?' + query)
-    order.value = direction
+    sort.value = nextSort
   } catch (failure) {
     error.value = (failure as Error).message
   } finally {
     busy.value = false
   }
+}
+
+function sortBy(field: Sort['field']) {
+  const order = sort.value.field === field
+    ? (sort.value.order === 'asc' ? 'desc' : 'asc')
+    : (field === 'title' ? 'asc' : 'desc')
+  void load(1, { field, order })
+}
+
+function ariaSort(field: Sort['field']) {
+  if (sort.value.field !== field) return undefined
+  return sort.value.order === 'asc' ? 'ascending' : 'descending'
 }
 
 function applySearch() {
@@ -54,13 +67,19 @@ onMounted(() => { void load() })
       <table class="table align-middle">
         <thead>
           <tr>
-            <th scope="col">Nome</th>
-            <th scope="col">Endereço</th>
-            <th scope="col" class="text-end" :aria-sort="order === 'asc' ? 'ascending' : 'descending'">
+            <th scope="col" :aria-sort="ariaSort('title')">
               <button type="button" class="btn btn-link text-reset text-decoration-none fw-bold p-0"
-                :aria-label="order === 'asc' ? 'Ordenar referências da maior para a menor' : 'Ordenar referências da menor para a maior'"
-                :disabled="busy" @click="load(1, order === 'asc' ? 'desc' : 'asc')">
-                Referências <i class="bi" :class="order === 'asc' ? 'bi-arrow-up' : 'bi-arrow-down'" aria-hidden="true" />
+                :aria-label="ariaSort('title') === 'ascending' ? 'Ordenar nomes de Z a A' : 'Ordenar nomes de A a Z'"
+                :disabled="busy" @click="sortBy('title')">
+                Nome <i v-if="ariaSort('title')" class="bi" :class="sort.order === 'asc' ? 'bi-arrow-up' : 'bi-arrow-down'" aria-hidden="true" />
+              </button>
+            </th>
+            <th scope="col">Endereço</th>
+            <th scope="col" class="text-end" :aria-sort="ariaSort('references')">
+              <button type="button" class="btn btn-link text-reset text-decoration-none fw-bold p-0"
+                :aria-label="ariaSort('references') === 'ascending' ? 'Ordenar referências da maior para a menor' : 'Ordenar referências da menor para a maior'"
+                :disabled="busy" @click="sortBy('references')">
+                Referências <i v-if="ariaSort('references')" class="bi" :class="sort.order === 'asc' ? 'bi-arrow-up' : 'bi-arrow-down'" aria-hidden="true" />
               </button>
             </th>
           </tr>

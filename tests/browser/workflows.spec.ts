@@ -450,15 +450,17 @@ test('administrators can remove a missing image with no revisions from the menu'
   expect(removed).toBe(true)
 })
 
-test('administrators can sort missing pages by reference count in both directions', async ({ page }) => {
+test('administrators can sort missing pages by reference count or name', async ({ page }) => {
   await mock(page, () => ({}), true, { ...user, NIVEL: 5, role: 'admin' } as typeof user & { role: string })
   await page.route('http://127.0.0.1:8080/v1/admin/non-existent-pages?**', route => {
-    const order = new URL(route.request().url()).searchParams.get('order')
+    const params = new URL(route.request().url()).searchParams
+    const order = params.get('order')
+    const byTitle = params.get('sort') === 'title'
     const items = [
       { id: '/primeira', slug: 'Primeira', title: 'Primeira', reference_count: 12 },
       { id: '/segunda', slug: 'Segunda', title: 'Segunda', reference_count: 1 },
     ]
-    return route.fulfill({ headers, json: { data: { items: order === 'asc' ? items.reverse() : items, page: 1, page_size: 30, total: 2 } } })
+    return route.fulfill({ headers, json: { data: { items: (byTitle ? order === 'desc' : order === 'asc') ? items.reverse() : items, page: 1, page_size: 30, total: 2 } } })
   })
   await page.goto('/a/')
   await page.getByRole('main').getByRole('link', { name: 'Páginas inexistentes', exact: true }).click()
@@ -470,4 +472,9 @@ test('administrators can sort missing pages by reference count in both direction
   await expect(first.getByRole('link')).toHaveText('Segunda')
   await page.getByRole('button', { name: 'Ordenar referências da maior para a menor' }).click()
   await expect(first.getByRole('link')).toHaveText('Primeira')
+  await page.getByRole('button', { name: 'Ordenar nomes de A a Z' }).click()
+  await expect(page.getByRole('columnheader', { name: /Ordenar nomes/ })).toHaveAttribute('aria-sort', 'ascending')
+  await expect(first.getByRole('link')).toHaveText('Primeira')
+  await page.getByRole('button', { name: 'Ordenar nomes de Z a A' }).click()
+  await expect(first.getByRole('link')).toHaveText('Segunda')
 })
