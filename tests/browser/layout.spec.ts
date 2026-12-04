@@ -24,7 +24,7 @@ test('static article includes complete navigation and relation panels without Ja
   await expect(page.locator('.site-menu').getByRole('heading', { name: 'Desbravadores' })).toBeVisible()
   await expect(page.locator('.site-menu').getByRole('link', { name: 'Acampamento', exact: true })).toBeVisible()
   await expect(page.locator('.relation-blue h2')).toHaveText('Categorias 2')
-  await expect(page.locator('.relation-cyan h2')).toHaveText('Menções à esta página 3')
+  await expect(page.locator('.relation-cyan h2')).toHaveText('Menções a esta página 3')
   await expect(page.locator('.relation-green h2')).toHaveText('Páginas Relacionadas 5')
   await page.locator('.menu-group').first().locator('summary').click()
   await expect(page.getByRole('link', { name: 'Amigo', exact: true })).toBeVisible()

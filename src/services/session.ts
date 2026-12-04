@@ -1,14 +1,14 @@
 import { reactive, watch } from 'vue'
 import { createPageCache } from './page-cache'
 import { createHomeCache } from './home-cache'
-import type { Snapshot } from '../types/page'
+import type { MissingPage, Snapshot } from '../types/page'
 export type UserRole = 'reader' | 'user' | 'admin'
 export interface User { ID: number; NOME: string; APELIDO: string; EMAIL: string; NIVEL: number; role?: UserRole; photo?: string; [key: string]: unknown }
 export function userRole(user: User | null): UserRole | null {
   if (!user) return null
   return user.role ?? (Number(user.NIVEL) === 5 ? 'admin' : Number(user.NIVEL) === 0 ? 'reader' : 'user')
 }
-export class RequestError extends Error { constructor(public status: number, public code: string, message: string) { super(message) } }
+export class RequestError extends Error { constructor(public status: number, public code: string, message: string, public readonly page?: MissingPage) { super(message) } }
 export function createSession(snapshot: Snapshot) {
   const state = reactive({ user: null as User | null, csrf: '', ready: false })
   const articles = createPageCache(snapshot.apiBaseUrl)
@@ -27,7 +27,7 @@ export function createSession(snapshot: Snapshot) {
     if (!response.ok) {
       if (response.status === 401) state.user = null
       if (payload.error?.code === 'csrf_failed') { state.csrf = ''; initialization = undefined }
-      throw new RequestError(response.status, payload.error?.code || 'request_failed', payload.error?.message || 'Não foi possível concluir a solicitação.')
+      throw new RequestError(response.status, payload.error?.code || 'request_failed', payload.error?.message || 'Não foi possível concluir a solicitação.', payload.error?.page)
     }
     const data = payload.data
     if (data && typeof data.csrf_token === 'string') { state.csrf = data.csrf_token; state.user = data.user || null }

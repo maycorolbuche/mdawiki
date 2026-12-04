@@ -7,7 +7,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { RequestError, type SessionClient } from '../services/session'
 const route = useRoute(), router = useRouter(), api = inject<SessionClient>('session')!
 const mode = computed(() => String(route.meta.action)), rows = ref<any[]>([]), stats = ref<Record<string, number>>({}), busy = ref(false), error = ref(''), loginRequired = ref(false), next = ref<number | null>(null), term = ref(''), selected = ref<any>(null)
-const types = [['paginas','Páginas'],['categorias','Categorias'],['imagens','Imagens'],['videos','Vídeos'],['documentacao','Documentação'],['listas','Listas'],['links_inexistentes','Links inexistentes'],['paginas_sem_categoria','Páginas sem categoria'],['redirecionamentos','Redirecionamentos'],['imagens_sem_pagina','Imagens sem página'],['imagens_inexistentes','Imagens inexistentes']]
+const types = [['paginas','Páginas'],['categorias','Categorias'],['imagens','Imagens'],['videos','Vídeos'],['documentacao','Documentação'],['listas','Listas'],['links_inexistentes','Páginas inexistentes'],['paginas_sem_categoria','Páginas sem categoria'],['redirecionamentos','Redirecionamentos'],['imagens_sem_pagina','Imagens sem página'],['imagens_inexistentes','Imagens inexistentes']]
 const type = computed(() => String(route.meta.catalogType || route.query.type || 'paginas'))
 const searchTerm = computed(() => String(route.query.q || route.params.term || '').replace(/^buscar:/i, ''))
 const title = computed(() => (route.meta.title || ({ 'list-index': 'Listas', search: 'Localizar na MDAWiki', catalog: types.find(([key]) => key === type.value)?.[1] || 'Listas', statistics: 'Estatísticas', users: 'Usuários', rebuild: 'Atualizar páginas', donate: 'Faça uma Doação', create: 'Nova página' }[mode.value] || 'MDAWiki')) as string)
@@ -62,7 +62,7 @@ function videoThumbnail(value: string) {
 function changeType(e: Event) { void router.push({ path: '/p/listas', query: { type: (e.target as HTMLSelectElement).value } }) }
 async function details(user: any) { busy.value = true; try { selected.value = await api.request('/users/' + user.ID) } catch (e) { error.value = (e as Error).message } finally { busy.value = false } }
 async function rebuild(row: any) { busy.value = true; error.value = ''; try { await api.request('/pages/' + encodeURIComponent(row.slug) + '/rebuild', 'POST', {}); rows.value = rows.value.filter(item => item.id !== row.id) } catch (e) { error.value = (e as Error).message } finally { busy.value = false } }
-const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', categories: 'Categorias', redirects: 'Redirecionamentos', uncategorized: 'Sem categoria', unused_images: 'Imagens sem uso', missing_images: 'Imagens inexistentes', videos: 'Vídeos', documentation: 'Documentação', missing_links: 'Links inexistentes', views: 'Acessos' }
+const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', categories: 'Categorias', redirects: 'Redirecionamentos', uncategorized: 'Sem categoria', unused_images: 'Imagens sem uso', missing_images: 'Imagens inexistentes', videos: 'Vídeos', documentation: 'Documentação', missing_links: 'Páginas inexistentes', views: 'Acessos' }
 </script>
 <template>
   <section class="card article-card"><div class="article-body">

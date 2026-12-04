@@ -1,4 +1,5 @@
 export interface PageLink { id: string; slug: string; title: string }
+export interface MissingPage { title: string; mentions: PageLink[] }
 export interface Page {
   disambiguations?: { name: string; slug: string }[]
   id: string

@@ -45,7 +45,7 @@ test('404 evicts the cached article and a 503 preserves it', async ({ page }) =>
   await expect(page.locator('.wiki-content')).toContainText('Conteúdo em cache')
   status = 404
   await page.getByRole('button', { name: 'Tentar novamente' }).click()
-  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cache A' })).toBeVisible()
   expect(await page.evaluate(() => Object.keys(sessionStorage).filter(key => key.startsWith('mdawiki:articles:')).map(key => sessionStorage.getItem(key)).join(''))).not.toContain('Conteúdo em cache')
 })
 
