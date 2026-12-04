@@ -449,3 +449,25 @@ test('administrators can remove a missing image with no revisions from the menu'
   await expect(page.getByRole('status')).toContainText('Imagem “Ausente” removida.')
   expect(removed).toBe(true)
 })
+
+test('administrators can sort missing pages by reference count in both directions', async ({ page }) => {
+  await mock(page, () => ({}), true, { ...user, NIVEL: 5, role: 'admin' } as typeof user & { role: string })
+  await page.route('http://127.0.0.1:8080/v1/admin/non-existent-pages?**', route => {
+    const order = new URL(route.request().url()).searchParams.get('order')
+    const items = [
+      { id: '/primeira', slug: 'Primeira', title: 'Primeira', reference_count: 12 },
+      { id: '/segunda', slug: 'Segunda', title: 'Segunda', reference_count: 1 },
+    ]
+    return route.fulfill({ headers, json: { data: { items: order === 'asc' ? items.reverse() : items, page: 1, page_size: 30, total: 2 } } })
+  })
+  await page.goto('/a/')
+  await page.getByRole('main').getByRole('link', { name: 'Páginas inexistentes', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Páginas inexistentes' })).toBeVisible()
+  const first = page.locator('tbody tr').first()
+  await expect(first.getByRole('link')).toHaveText('Primeira')
+  await expect(first.getByRole('cell', { name: '12' })).toBeVisible()
+  await page.getByRole('button', { name: 'Ordenar referências da menor para a maior' }).click()
+  await expect(first.getByRole('link')).toHaveText('Segunda')
+  await page.getByRole('button', { name: 'Ordenar referências da maior para a menor' }).click()
+  await expect(first.getByRole('link')).toHaveText('Primeira')
+})
