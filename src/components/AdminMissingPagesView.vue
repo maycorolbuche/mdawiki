@@ -87,7 +87,7 @@ onMounted(() => { void load() })
         <tbody>
           <tr v-for="item in result.items" :key="item.id">
             <td class="text-break">
-              <RouterLink :to="'/' + encodeURIComponent(item.slug) + '/'" target="_blank" rel="noopener">
+              <RouterLink :to="'/' + encodeURIComponent(item.slug) + '/'" target="_blank" rel="noopener" class="text-danger">
                 {{ item.title }} <i class="bi bi-box-arrow-up-right" aria-hidden="true" />
               </RouterLink>
             </td>
