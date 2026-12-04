@@ -19,7 +19,7 @@ function path(slug: string) {
   <aside v-if="panels.length" class="page-relations" aria-label="Informações relacionadas ao artigo">
     <section v-for="panel in panels" :key="panel.key" class="relation-panel" :class="`relation-${panel.color}`">
       <h2>{{ panel.title }} <span class="relation-count">{{ panel.links.length }}</span></h2>
-      <ul :class="{ 'category-tags': panel.tags }"><li v-for="link in panel.links" :key="link.id + link.slug"><RouterLink :to="path(link.slug)">{{ link.title }}</RouterLink></li></ul>
+      <ul :class="{ 'category-tags': panel.tags }"><li v-for="link in panel.links" :key="link.id + link.slug"><RouterLink :to="path(link.slug)" :class="{ 'text-danger': panel.key === 'missing' }">{{ link.title }}</RouterLink></li></ul>
     </section>
   </aside>
 </template>
