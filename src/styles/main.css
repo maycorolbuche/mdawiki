@@ -489,7 +489,8 @@ summary:focus-visible {
 
 .article-card {
   width: 100%;
-  max-width: 850px;
+  /*max-width: 850px;*/
+  max-width: 100%;
   background: transparent;
   border: 0;
   margin-inline: auto;
