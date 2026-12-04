@@ -74,21 +74,21 @@ test('login opens the new editor and saves through API with rotated CSRF', async
   await page.getByLabel('E-mail', { exact: true }).fill('editor@example.test')
   await page.getByLabel('Senha', { exact: true }).fill('valid-password')
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page.getByLabel('Código wiki', { exact: true })).toHaveValue('# Original')
-  await page.getByLabel('Código wiki', { exact: true }).fill('# Alterado')
+  await expect(page.getByLabel('Código Markdown', { exact: true })).toHaveText('# Original')
+  await page.getByLabel('Código Markdown', { exact: true }).fill('# Alterado')
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.locator('.wiki-content')).toContainText('Conteúdo salvo.')
-  expect(saved).toEqual({ title: 'Teste', source: '# Alterado', base_version: 'v1' })
+  expect(saved).toEqual({ title: 'Teste', source: '# Alterado', format: 'markdown', base_version: 'v1' })
   await expect(page).toHaveURL(/\/Teste\/$/)
 })
 
 test('conflict keeps the edited source visible and never overwrites silently', async ({ page }) => {
   await mock(page, path => path.endsWith('/editor') ? { title: 'Teste', source: 'Original', base_version: 'v1' } : { status: 409, error: { code: 'edit_conflict', message: 'Outra edição foi salva.' } }, true)
   await page.goto('/Teste/editar')
-  await page.getByLabel('Código wiki', { exact: true }).fill('Minha edição')
+  await page.getByLabel('Código Markdown', { exact: true }).fill('Minha edição')
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('Outra edição')
-  await expect(page.getByLabel('Código wiki', { exact: true })).toHaveValue('Minha edição')
+  await expect(page.getByLabel('Código Markdown', { exact: true })).toHaveText('Minha edição')
 })
 
 test('history compares and restores an actual selected revision through API', async ({ page }) => {
@@ -178,7 +178,7 @@ test('editor toolbar previews unsaved source in a modal without saving and fits 
     return {}
   }, true)
   await page.goto('/Teste/editar')
-  const editor = page.getByLabel('Código wiki', { exact: true })
+  const editor = page.getByLabel('Código Markdown', { exact: true })
   await editor.fill('Minha edição')
   const toolbar = page.getByRole('navigation', { name: 'Ações da página' })
   await expect(toolbar.getByRole('link', { name: 'Voltar', exact: true })).toBeVisible()
@@ -192,7 +192,7 @@ test('editor toolbar previews unsaved source in a modal without saving and fits 
   expect(await page.evaluate(() => (window as any).bad)).toBeUndefined()
   await page.screenshot({ path: 'test-results/editor-preview-desktop.png' })
   await modal.press('Escape')
-  await expect(editor).toHaveValue('Minha edição')
+  await expect(editor).toHaveText('Minha edição')
   await expect(toolbar.getByRole('button', { name: 'Visualizar página' })).toBeFocused()
   await page.setViewportSize({ width: 390, height: 844 })
   await toolbar.getByRole('button', { name: 'Visualizar página' }).click()
@@ -202,7 +202,7 @@ test('editor toolbar previews unsaved source in a modal without saving and fits 
   expect(box.x + box.width).toBeLessThanOrEqual(390)
   await page.screenshot({ path: 'test-results/editor-preview-mobile.png' })
   await modal.getByRole('button', { name: 'Fechar', exact: true }).last().click()
-  await expect(editor).toHaveValue('Minha edição')
+  await expect(editor).toHaveText('Minha edição')
   expect(saved).toBe(false)
 })
 
@@ -210,7 +210,7 @@ test('preview failure stays in modal and retry preserves the unsaved editor', as
   let fail = true
   await mock(page, path => path.endsWith('/editor') ? { title: 'Teste', source: 'Original', base_version: 'v1' } : fail ? { status: 503, error: { message: 'Prévia indisponível.' } } : { html: '<p>Recuperada</p>' }, true)
   await page.goto('/Teste/editar')
-  const editor = page.getByLabel('Código wiki', { exact: true })
+  const editor = page.getByLabel('Código Markdown', { exact: true })
   await editor.fill('Não salvar')
   await page.getByRole('button', { name: 'Visualizar página' }).click()
   const modal = page.getByRole('dialog', { name: 'Visualizar página' })
@@ -219,7 +219,7 @@ test('preview failure stays in modal and retry preserves the unsaved editor', as
   await modal.getByRole('button', { name: 'Tentar novamente' }).click()
   await expect(modal.locator('.wiki-content')).toContainText('Recuperada')
   await modal.press('Escape')
-  await expect(editor).toHaveValue('Não salvar')
+  await expect(editor).toHaveText('Não salvar')
 })
 
 test('history modal switches between merged and side-by-side differences without losing revisions', async ({ page }) => {
@@ -294,11 +294,11 @@ test('revision modals show the matching author, avatar and timestamp in both com
 test('unchanged save stays in editor and explains that no revision was created', async ({ page }) => {
   await mock(page, (path, method) => path.endsWith('/editor') ? { title: 'Teste', source: 'Original', base_version: 'v1' } : { unchanged: true, slug: 'Teste', revision: 1, base_version: 'v1' }, true)
   await page.goto('/Teste/editar')
-  await expect(page.getByLabel('Código wiki', { exact: true })).toHaveValue('Original')
+  await expect(page.getByLabel('Código Markdown', { exact: true })).toHaveText('Original')
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('Não foram detectadas alterações na página. Nenhuma revisão foi criada.')
   await expect(page).toHaveURL(/\/Teste\/editar$/)
-  await expect(page.getByLabel('Código wiki', { exact: true })).toHaveValue('Original')
+  await expect(page.getByLabel('Código Markdown', { exact: true })).toHaveText('Original')
 })
 
 test('history shows category changes and counts Unicode source characters', async ({ page }) => {
@@ -323,7 +323,7 @@ test('delete confirmation saves blank source only after confirming and cancellat
     return { id: 'teste', slug: 'Teste', title: 'Teste', html: '', description: '', canonical_url: '' }
   }, true)
   await page.goto('/Teste/editar')
-  const editor = page.getByLabel('Código wiki', { exact: true })
+  const editor = page.getByLabel('Código Markdown', { exact: true })
   await editor.fill('Rascunho')
   const remove = page.getByRole('navigation', { name: 'Ações da página' }).getByRole('button', { name: 'Excluir página' })
   await remove.click()
@@ -332,29 +332,29 @@ test('delete confirmation saves blank source only after confirming and cancellat
   await expect(dialog.getByRole('button', { name: 'Cancelar', exact: true })).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Excluir página', exact: true })).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancelar' }).click()
-  await expect(editor).toHaveValue('Rascunho')
+  await expect(editor).toHaveText('Rascunho')
   expect(writes).toHaveLength(0)
   await remove.click()
   await dialog.press('Escape')
-  await expect(editor).toHaveValue('Rascunho')
+  await expect(editor).toHaveText('Rascunho')
   expect(writes).toHaveLength(0)
   await remove.click()
   await dialog.getByRole('button', { name: 'Excluir página', exact: true }).click()
   await expect(page).toHaveURL(/\/Teste\/$/)
-  expect(writes).toEqual([{ title: 'Teste', source: '', base_version: 'v1' }])
+  expect(writes).toEqual([{ title: 'Teste', source: '', format: 'markdown', base_version: 'v1' }])
 })
 
 test('delete conflict leaves the editor draft and confirmation available for cancellation', async ({ page }) => {
   await mock(page, path => path.endsWith('/editor') ? { title: 'Teste', source: 'Original', base_version: 'v1', exists: true } : { status: 409, error: { code: 'edit_conflict', message: 'Outra edição foi salva.' } }, true)
   await page.goto('/Teste/editar')
-  const editor = page.getByLabel('Código wiki', { exact: true })
+  const editor = page.getByLabel('Código Markdown', { exact: true })
   await editor.fill('Preservar rascunho')
   await page.getByRole('button', { name: 'Excluir página', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Excluir página' })
   await dialog.getByRole('button', { name: 'Excluir página', exact: true }).click()
   await expect(dialog.getByRole('alert')).toContainText('Outra edição')
   await dialog.getByRole('button', { name: 'Cancelar' }).click()
-  await expect(editor).toHaveValue('Preservar rascunho')
+  await expect(editor).toHaveText('Preservar rascunho')
 })
 
 
