@@ -27,6 +27,7 @@ test('registration opens activation with the signup email and an empty code', as
     if (path === '/auth/register') {
       expect(method).toBe('POST')
       expect(data.email).toBe(email)
+      expect(data.password).toBe('Abc1!2')
       return { message: 'Confira seu e-mail.' }
     }
     return {}
@@ -36,6 +37,10 @@ test('registration opens activation with the signup email and an empty code', as
   await page.getByLabel('E-mail', { exact: true }).fill(email)
   await page.getByLabel('Senha', { exact: true }).fill('abc123')
   await page.getByLabel('Confirme a senha').fill('abc123')
+  await page.getByRole('button', { name: 'Criar conta', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Use pelo menos 6 caracteres, com uma letra maiúscula, um número e um símbolo.')
+  await page.getByLabel('Senha', { exact: true }).fill('Abc1!2')
+  await page.getByLabel('Confirme a senha').fill('Abc1!2')
   await page.getByRole('button', { name: 'Criar conta', exact: true }).click()
   await expect(page).toHaveURL(/\/p\/ativar-conta\?email=/)
   await expect(page.getByLabel('E-mail do cadastro')).toHaveValue(email)
