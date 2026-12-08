@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import AdminMissingImagesView from "./AdminMissingImagesView.vue";
 import AdminDisambiguationsView from "./AdminDisambiguationsView.vue";
 import AdminImagesView from "./AdminImagesView.vue";
+import AdminMissingPagesView from "./AdminMissingPagesView.vue";
 import AdminPagesView from "./AdminPagesView.vue";
 import AdminUsersView from "./AdminUsersView.vue";
 import AdminMediaThumbnail from "./AdminMediaThumbnail.vue";
@@ -59,6 +60,8 @@ const sections: { id: Group; label: string; help: string }[] = [
 const disambiguations = computed(() => route.meta.adminDisambiguations === true);
 const missingImages = computed(() => route.meta.adminMissingImages === true);
 const images = computed(() => route.meta.adminImages === true);
+const missingPages = computed(() => route.meta.adminMissingPages === true);
+const uncategorizedPages = computed(() => route.meta.adminUncategorizedPages === true);
 const pages = computed(() => route.meta.adminPages === true);
 const users = computed(() => route.meta.adminUsers === true);
 const files = computed(() => route.meta.adminFiles === true);
@@ -194,6 +197,8 @@ watch(files, (enabled) => {
                   ? "Imagens"
                   : missingImages
                     ? "Imagens inexistentes"
+                    : uncategorizedPages ? "Páginas sem categoria"
+                    : missingPages ? "Páginas inexistentes"
                     : disambiguations ? "Desambiguações" : "Administração"
         }}
       </h1>
@@ -211,13 +216,16 @@ watch(files, (enabled) => {
       <template v-else-if="api.state.user?.role === 'admin'">
         <AdminImagesView v-if="images" />
         <AdminMissingImagesView v-else-if="missingImages" />
-        <AdminPagesView v-else-if="pages" />
+        <AdminMissingPagesView v-else-if="missingPages" />
+        <AdminPagesView v-else-if="pages || uncategorizedPages" :key="route.path" :uncategorized="uncategorizedPages" />
         <AdminDisambiguationsView v-else-if="disambiguations" />
         <AdminUsersView v-else-if="users" />
         <ul v-else-if="!files" class="article-list">
           <li><RouterLink to="/a/images">Imagens</RouterLink></li>
           <li><RouterLink to="/a/non-existent-images">Imagens inexistentes</RouterLink></li>
           <li><RouterLink to="/a/pages">Páginas</RouterLink></li>
+          <li><RouterLink to="/a/uncategorized-pages">Páginas sem categoria</RouterLink></li>
+          <li><RouterLink to="/a/non-existent-pages">Páginas inexistentes</RouterLink></li>
           <li><RouterLink to="/a/disambiguations">Desambiguações</RouterLink></li>
           <li><RouterLink to="/a/users">Usuários</RouterLink></li>
           <li><RouterLink to="/a/files">Arquivos de mídia</RouterLink></li>

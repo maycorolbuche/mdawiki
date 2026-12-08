@@ -169,6 +169,12 @@ a:hover {
   text-decoration: underline;
 }
 
+a.btn:hover,
+a.btn:focus-visible,
+button.btn-link {
+  text-decoration: none;
+}
+
 button,
 input {
   font: inherit;
@@ -280,11 +286,21 @@ summary:focus-visible {
 .account-links {
   margin-left: auto;
   display: flex;
-  gap: 20px;
+  gap: 4px;
 }
 
-.account-links a {
+.account-links a,
+.mobile-account-links a {
   color: #fff;
+  padding: 6px 8px;
+  border-radius: var(--bs-border-radius);
+  transition: background-color .15s ease-in-out;
+}
+
+.account-links a:is(:hover, :focus-visible),
+.mobile-account-links a:is(:hover, :focus-visible) {
+  background-color: #0003;
+  text-decoration: none;
 }
 
 .site-menu {
@@ -489,7 +505,8 @@ summary:focus-visible {
 
 .article-card {
   width: 100%;
-  max-width: 850px;
+  /*max-width: 850px;*/
+  max-width: 100%;
   background: transparent;
   border: 0;
   margin-inline: auto;
@@ -1200,7 +1217,7 @@ summary:focus-visible {
 }
 
 
-/* Original markItUp editor page, adapted only to the responsive Vue shell. */
+/* Article editor layout. */
 .legacy-edit-badge {
   padding: 4px 10px;
   border-radius: 3px;
@@ -1228,84 +1245,6 @@ summary:focus-visible {
   line-height: 1;
 }
 
-.legacy-editor-host {
-  width: 100%;
-  min-width: 0;
-}
-
-.legacy-editor-host .markItUp,
-.legacy-editor-host .markItUpContainer {
-  width: 100%;
-}
-
-.legacy-editor-host .markItUpEditor {
-  display: block;
-  width: calc(100% - 12px);
-  height: calc(100dvh - 260px);
-  min-height: 240px;
-  resize: vertical;
-  box-sizing: border-box;
-}
-
-.legacy-editor-host .markItUpHeader {
-  min-height: 43px;
-  padding: 8px 10px 0;
-  background: #fafafa;
-  border: none;
-  border-bottom: 1px solid #e7e7e7;
-}
-
-.legacy-editor-host .markItUpButton {
-  padding: 6px;
-  background: #fff;
-  border: 1px solid #ddd;
-}
-
-.legacy-editor-host .markItUpButton+.markItUpButton {
-  border-left: 0;
-}
-
-.legacy-editor-host .markItUpHeader ul .markItUpSeparator {
-  height: 25px;
-  background-color: #eee;
-}
-
-.legacy-editor-host .markItUpFooter {
-  height: 15px;
-}
-
-.legacy-editor-host .markItUpHeader>ul {
-  display: flow-root;
-}
-
-.legacy-editor-host .markItUpHeader ul ul {
-  z-index: 50;
-}
-
-.legacy-editor-host .markItUpHeader ul ul li {
-  padding: 0;
-  min-height: 24px;
-  display: flex;
-  align-items: center;
-}
-
-.legacy-editor-host .markItUpHeader ul ul li a {
-  display: flex;
-  align-items: center;
-  min-height: 24px;
-  height: auto;
-}
-
-.legacy-editor-host[aria-disabled="true"] .markItUpHeader {
-  pointer-events: none;
-  opacity: .6;
-}
-
-.legacy-editor-host .markItUp a:focus-visible {
-  outline: 2px solid #3bafda;
-  outline-offset: 2px;
-}
-
 .legacy-edit-actions {
   display: flex;
   flex-direction: row-reverse;
@@ -1314,31 +1253,33 @@ summary:focus-visible {
   padding-top: 10px;
 }
 
-.legacy-edit-actions>.btn {
+.legacy-edit-actions > .btn {
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-border-color: #0001;
+  --bs-btn-hover-border-color: #0002;
+  --bs-btn-active-border-color: #0002;
+  --bs-btn-disabled-border-color: #0001;
+  --bs-btn-active-bg: var(--bs-btn-hover-bg);
+  --bs-btn-disabled-bg: var(--bs-btn-bg);
+  --bs-btn-focus-shadow-rgb: 48, 54, 62;
   min-width: 110px;
   flex: 0 0 calc(16.666% - 20px);
   padding: 10px 12px;
   border-radius: 0;
-  border: 1px solid #0001;
   font-weight: 600;
-  color: #fff;
 }
 
 .legacy-edit-save {
-  background: #3bafda;
-}
-
-.legacy-edit-back {
-  background: #f6bb42;
+  --bs-btn-bg: #227998;
+  --bs-btn-hover-bg: #1b607a;
 }
 
 .legacy-edit-remove {
-  background: #e9573f;
-}
-
-.legacy-edit-actions>.btn:hover {
-  color: #fff;
-  filter: brightness(.95);
+  --bs-btn-bg: #b84330;
+  --bs-btn-hover-bg: #953626;
 }
 
 .legacy-image-editor {
@@ -1377,14 +1318,5 @@ summary:focus-visible {
 
   .legacy-edit-actions>.btn {
     flex-basis: calc(50% - 5px);
-  }
-
-  .legacy-editor-host .markItUp .m_submenu {
-    width: 210px;
-  }
-
-  .legacy-editor-host .markItUp .m_submenu a {
-    width: 208px;
-    white-space: normal;
   }
 }

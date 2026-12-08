@@ -35,14 +35,26 @@ test('API 404 removes stale snapshot, but 503 preserves it with retry', async ({
   await page.unroute('http://127.0.0.1:8080/**')
   await page.route('http://127.0.0.1:8080/**', route => route.fulfill({ headers: { 'access-control-allow-origin': 'http://127.0.0.1:4173' }, status: 404, json: { error: { code: 'not_found' } } }))
   await page.getByRole('button', { name: 'Tentar novamente' }).click()
-  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Especialidade de Cães' })).toBeVisible()
   await expect(page.locator('.wiki-content')).toHaveCount(0)
 })
 
 test('new missing path distinguishes not-found from an unavailable API', async ({ page }) => {
   await page.route('http://127.0.0.1:8080/**', route => route.fulfill({ headers: { 'access-control-allow-origin': 'http://127.0.0.1:4173' }, status: 404, json: { error: { code: 'not_found' } } }))
   await page.goto('/Nao_existe/')
-  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nao existe' })).toBeVisible()
+})
+
+test('unavailable article uses the API title and lists its mentions', async ({ page }) => {
+  await page.route('http://127.0.0.1:8080/v1/pages/**', route => route.fulfill({
+    headers: { 'access-control-allow-origin': 'http://127.0.0.1:4173' },
+    status: 404,
+    json: { error: { page: { title: 'Título cadastrado', mentions: [{ id: '1', slug: 'Artigo', title: 'Artigo que menciona' }] } } },
+  }))
+  await page.goto('/Outro-Slug/')
+  await expect(page.getByRole('heading', { name: 'Título cadastrado' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Menções a esta página 1' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Artigo que menciona' })).toHaveAttribute('href', '/Artigo/')
 })
 
 test('every client-side article navigation fetches fresh API content', async ({ page }) => {

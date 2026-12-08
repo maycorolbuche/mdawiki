@@ -6,6 +6,7 @@ type Link = { slug: string; title: string }
 type Page = Link & { id: number | string; characters: number | string; categories: Link[] }
 type Result = { items: Page[]; total: number; page: number; page_size: number }
 
+const props = defineProps<{ uncategorized?: boolean }>()
 const api = inject<SessionClient>('session')!
 const result = ref<Result>()
 const search = ref(''), appliedSearch = ref(''), content = ref('')
@@ -19,6 +20,7 @@ async function load(page = 1) {
   busy.value = true; error.value = ''
   try {
     const query = new URLSearchParams({ q: appliedSearch.value, content: content.value, page: String(page) })
+    if (props.uncategorized) query.set('uncategorized', '1')
     result.value = await api.request('/admin/pages?' + query)
   } catch (failure) {
     error.value = (failure as Error).message
@@ -55,7 +57,7 @@ onMounted(() => { void load() })
         <button type="submit" class="btn btn-outline-primary" :disabled="busy || !!selected">Buscar</button>
       </div>
     </div>
-    <div class="col-sm-4">
+    <div v-if="!uncategorized" class="col-sm-4">
       <label for="admin-page-content" class="form-label">Conteúdo</label>
       <select id="admin-page-content" v-model="content" class="form-select" :disabled="busy || !!selected" @change="applyFilters">
         <option value="">Todas</option><option value="yes">Com conteúdo</option><option value="no">Sem conteúdo</option>
@@ -74,12 +76,12 @@ onMounted(() => { void load() })
     <p v-if="!result.items.length">Nenhuma página encontrada.</p>
     <div v-else class="table-responsive">
       <table class="table align-middle">
-        <thead><tr><th scope="col">Nome</th><th scope="col" title="Caracteres do código-fonte da página">Caracteres</th><th scope="col">Categorias</th><th scope="col">Ação</th></tr></thead>
+        <thead><tr><th scope="col">Nome</th><th scope="col" title="Caracteres do código-fonte da página">Caracteres</th><th v-if="!uncategorized" scope="col">Categorias</th><th scope="col">Ação</th></tr></thead>
         <tbody>
           <tr v-for="item in result.items" :key="item.id">
             <td class="text-break"><RouterLink :to="path(item.slug)" target="_blank" rel="noopener">{{ item.title }} <i class="bi bi-box-arrow-up-right" aria-hidden="true" /></RouterLink></td>
             <td>{{ number.format(Number(item.characters)) }}</td>
-            <td>{{ item.categories.map(category => category.title).join(', ') || '—' }}</td>
+            <td v-if="!uncategorized">{{ item.categories.map(category => category.title).join(', ') || '—' }}</td>
             <td><button type="button" class="btn btn-sm btn-outline-danger" :disabled="busy || !!selected" @click="selected = item">Excluir definitivamente</button></td>
           </tr>
         </tbody>

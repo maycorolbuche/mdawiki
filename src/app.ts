@@ -4,7 +4,7 @@ import App from './App.vue'
 import ArticleView from './components/ArticleView.vue'
 import HomeView from './components/HomeView.vue'
 import type { Snapshot } from './types/page'
-import { encodedRoutes, legacySystemRoutes } from './config/routes'
+import { encodedRoutes, legacySystemRoutes, loginDestination } from './config/routes'
 import publicLists from '../config/public-lists.json'
 import { createSession } from './services/session'
 const AdminView = () => import('./components/AdminView.vue')
@@ -43,6 +43,8 @@ export function createApplication(snapshot: Snapshot, server = false, hydrate = 
       { path: '/a', component: AdminView },
       { path: '/a/non-existent-images', component: AdminView, meta: { adminMissingImages: true } },
       { path: '/a/images', component: AdminView, meta: { adminImages: true } },
+      { path: '/a/non-existent-pages', component: AdminView, meta: { adminMissingPages: true } },
+      { path: '/a/uncategorized-pages', component: AdminView, meta: { adminUncategorizedPages: true } },
       { path: '/a/pages', component: AdminView, meta: { adminPages: true } },
       { path: '/a/users', component: AdminView, meta: { adminUsers: true } },
       { path: '/a/disambiguations', component: AdminView, meta: { adminDisambiguations: true } },
@@ -62,10 +64,16 @@ export function createApplication(snapshot: Snapshot, server = false, hydrate = 
       if (to.path !== from.path) return { top: 0 }
     },
   })
+  router.beforeEach((to, from) => {
+    if (to.meta.action !== 'login' || to.query.redirect !== undefined || !from.matched.length) return
+    const redirect = loginDestination(router, from.fullPath)
+    if (redirect) return { path: to.path, query: { ...to.query, redirect }, hash: to.hash }
+  })
   const app = server || hydrate ? createSSRApp(App) : createApp(App)
   app.provide('snapshot', snapshot)
-  app.provide('session', createSession(snapshot))
+  const session = createSession(snapshot)
+  app.provide('session', session)
   app.use(router)
-  return { app, router }
+  return { app, router, session }
 }
 

@@ -3,7 +3,7 @@ const headers = {
   "access-control-allow-origin": "http://127.0.0.1:4173",
   "access-control-allow-credentials": "true",
 };
-async function setup(page: Page, categoryFields = {}) {
+async function setup(page: Page, categoryFields = {}, level = 1) {
   const writes: { path: string; body: any }[] = [];
   await page.route("http://127.0.0.1:8080/**", async (route) => {
     const request = route.request(),
@@ -20,7 +20,7 @@ async function setup(page: Page, categoryFields = {}) {
     let data: any = {};
     if (path.endsWith("/auth/session"))
       data = {
-        user: { ID: 1, NOME: "Editor", NIVEL: 1 },
+        user: { ID: 1, NOME: "Editor", NIVEL: level },
         csrf_token: "csrf-editor",
       };
     else if (path.endsWith("/editor"))
@@ -37,7 +37,9 @@ async function setup(page: Page, categoryFields = {}) {
       writes.push({ path, body: request.postDataJSON() });
       data = path.endsWith("/media")
         ? { url: "https://api.mda.wiki.br/media/wiki/nova.png" }
-        : { slug: "Teste", revision: 2 };
+        : path.endsWith("/ai/page-suggestion")
+          ? { source: "Texto atualizado", sources: [{ url: "https://example.org/manual", title: "Manual oficial" }] }
+          : { slug: "Teste", revision: 2 };
     } else
       data = {
         id: "teste",
@@ -52,72 +54,27 @@ async function setup(page: Page, categoryFields = {}) {
   return writes;
 }
 
-test("legacy markItUp toolbar wraps selection, keeps shortcuts and saves its actual value", async ({
-  page,
-}) => {
-  const writes = await setup(page);
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.setViewportSize({ width: 1535, height: 1000 });
-  await page.goto("/Teste/editar");
-  await expect(page.locator(".markItUpHeader")).toHaveCount(1);
-  await expect(page.locator(".legacy-edit-title")).toContainText(
-    "Especialidade de Modelagem e Fabricação de Sabão",
-  );
-  await expect(page.locator(".legacy-edit-badge")).toHaveText("Editar Página");
-  await expect(page.getByLabel("Título", { exact: true })).toHaveCount(0);
-  const editor = page.getByLabel("Código wiki", { exact: true });
-  await expect(page.locator(".m_font_size")).toHaveCount(0);
-  await expect(page.locator(".m_categorias")).toHaveCount(0);
-  await editor.fill("Manter este texto");
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await page.locator(".m_imagem > a").click();
-  await expect(editor).toHaveValue("Manter este texto");
-  await editor.fill("");
-  await page.locator(".m_tabela").first().hover();
-  await page
-    .getByRole("link", { name: "Tabela sem bordas", exact: true })
-    .click();
-  await expect(editor).toHaveValue(
-    "{|\n|!!-\n|Celula 1,1\n|Celula 2,1\n|!!-\n|Celula 2,1\n|Celula 2,2\n|}",
-  );
-});
-
-test("editor remounts once through SPA navigation and fits mobile viewport", async ({
-  page,
-}) => {
+test("Markdown editor remounts through SPA navigation and fits mobile", async ({ page }) => {
   await setup(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/Teste/editar");
-  await expect(page.locator(".markItUpHeader")).toHaveCount(1);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await page.locator(".m_objeto").first().hover();
-  await expect(
-    page.getByRole("link", {
-      name: "Especialidade Desbravadores",
-      exact: true,
-    }),
-  ).toBeVisible();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-  await page.mouse.move(380, 70);
-  await page.screenshot({
-    path: "test-results/editor-mobile.png",
-    fullPage: true,
-  });
+  const editor = page.getByLabel("Código Markdown");
+  await expect(editor).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole("link", { name: "Voltar", exact: true }).click();
   await page.goBack();
-  await expect(page.locator(".markItUpHeader")).toHaveCount(1);
-  await expect(page.getByLabel("Código wiki", { exact: true })).toHaveValue(
-    "Texto original",
-  );
+  await expect(editor).toHaveCount(1);
+  await expect(editor).toHaveText("Texto original");
+});
+
+test("Salvar escurece e mantém o texto branco no hover", async ({ page }) => {
+  await setup(page);
+  await page.goto("/Teste/editar");
+  const save = page.getByRole("button", { name: "Salvar", exact: true });
+  await expect(save).toHaveCSS("background-color", "rgb(34, 121, 152)");
+  await save.hover();
+  await expect(save).toHaveCSS("background-color", "rgb(27, 96, 122)");
+  await expect(save).toHaveCSS("color", "rgb(255, 255, 255)");
 });
 
 test("a tela de imagem substitui o arquivo e mostra a versão anterior", async ({
@@ -379,4 +336,34 @@ test("Markdown editor continues alphabetical markers after z", async ({ page }) 
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page).toHaveURL(/\/Teste\/$/);
   expect(writes[0]?.body).toMatchObject({ source: "1. Basquete\n   z. Roubar a bola\n   aa. Faltas coletivas\n   ab. Armadilha" });
+});
+
+test("AI suggestions can be reviewed and applied to the Markdown editor before saving", async ({ page }) => {
+  const writes = await setup(page, { format: "markdown", ai_available: true }, 5);
+  await page.goto("/Teste/editar");
+  await page.getByRole("button", { name: "Sugerir com IA", exact: true }).click();
+  await page.getByLabel("O que a IA deve fazer?").fill("Atualize a introdução.");
+  await page.getByLabel("Pesquisar fontes na web").check();
+  await page.getByRole("button", { name: "Gerar sugestão" }).click();
+  await expect(page.getByRole("link", { name: "Manual oficial" })).toHaveAttribute("href", "https://example.org/manual");
+  expect(writes).toEqual([{
+    path: "/v1/ai/page-suggestion",
+    body: {
+      slug: "Teste",
+      title: "Especialidade de Modelagem e Fabricação de Sabão",
+      source: "Texto original",
+      prompt: "Atualize a introdução.",
+      search: true,
+    },
+  }]);
+  await page.getByRole("button", { name: "Aplicar ao editor" }).click();
+  await expect(page.getByLabel("Código Markdown")).toHaveText("Texto atualizado");
+  expect(writes).toHaveLength(1);
+});
+
+test("the editor hides AI when unavailable even for an admin", async ({ page }) => {
+  await setup(page, { format: "markdown", ai_available: false }, 5);
+  await page.goto("/Teste/editar");
+  await expect(page.getByLabel("Código Markdown")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sugerir com IA" })).toHaveCount(0);
 });

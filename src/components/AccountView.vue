@@ -12,6 +12,7 @@ import {
 import { useRoute, useRouter } from "vue-router";
 import type { SessionClient } from "../services/session";
 import { RequestError } from "../services/session";
+import { loginDestination } from "../config/routes";
 const AvatarCropModal = defineAsyncComponent(
   () => import("./AvatarCropModal.vue"),
 );
@@ -24,10 +25,15 @@ onBeforeUnmount(closeCrop);
 const route = useRoute(),
   router = useRouter(),
   api = inject<SessionClient>("session")!;
+const plusExpiration = computed(() => {
+  const expires = api.state.plus?.expires_at;
+  return expires ? new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo",
+  }).format(new Date(expires)) : "";
+});
 const action = computed(() => String(route.meta.action));
-const passwordMinimum = computed(() =>
-  action.value === "register" ? 6 : action.value === "login" ? 1 : 10,
-);
+const setsPassword = computed(() => ["register", "reset", "password"].includes(action.value));
+const passwordRequirements = "Use pelo menos 6 caracteres, com uma letra maiúscula, um número e um símbolo.";
 const titles: Record<string, string> = {
   login: "Entrar na MDAWiki",
   register: "Criar conta",
@@ -110,6 +116,18 @@ async function submit() {
   error.value = "";
   message.value = "";
   try {
+    if (setsPassword.value) {
+      const password = form.password;
+      if ([...password].length < 6 || new TextEncoder().encode(password).length > 1024
+        || !/\p{Lu}/u.test(password) || !/\p{Nd}/u.test(password) || !/[\p{P}\p{S}]/u.test(password)) {
+        error.value = passwordRequirements;
+        return;
+      }
+      if (password !== form.password_confirmation) {
+        error.value = "A confirmação de senha está diferente.";
+        return;
+      }
+    }
     const endpoint = {
       login: "/auth/login",
       register: "/auth/register",
@@ -137,14 +155,7 @@ async function submit() {
     if (action.value === "profile" && api.state.user)
       Object.assign(api.state.user, result);
     if (action.value === "login") {
-      const redirect = String(route.query.redirect || "/");
-      await router.push(
-        result.first_login === true
-          ? "/p/perfil"
-          : redirect.startsWith("/") && !redirect.startsWith("//")
-            ? redirect
-            : "/",
-      );
+      await router.replace(loginDestination(router, route.query.redirect) ?? "/");
     }
     if (action.value === "activate") {
       await router.replace({
@@ -240,6 +251,12 @@ async function savePhoto(data: string) {
         Confira seu e-mail e informe o código de 6 dígitos. Você também pode
         abrir esta tela pelo link enviado.
       </p>
+      <section v-if="action === 'profile' && !loading && api.state.user && api.state.confirmed"
+        class="mb-3" aria-labelledby="profile-plus">
+        <h2 id="profile-plus" class="h5">MDAWiki Plus</h2>
+        <p v-if="api.state.plus?.active">Ativo até {{ plusExpiration }} (horário de Brasília).</p>
+        <p v-else>Sem plano ativo.</p>
+      </section>
       <form v-if="!loading && !loginRequired" @submit.prevent="submit">
         <fieldset :disabled="busy" class="account-fields">
           <label v-if="['register'].includes(action)"
@@ -272,26 +289,30 @@ async function savePhoto(data: string) {
               autocomplete="current-password"
           /></label>
           <label
-            v-if="['login', 'register', 'reset', 'password'].includes(action)"
+            v-if="action === 'login' || setsPassword"
             >{{ ["login", "register"].includes(action) ? "Senha" : "Nova senha"
             }}<input
               v-model="form.password"
               type="password"
               class="form-control"
               required
-              :minlength="passwordMinimum"
+              :minlength="setsPassword ? 6 : undefined"
+              :aria-describedby="setsPassword ? 'password-requirements' : undefined"
               maxlength="1024"
               :autocomplete="
                 action === 'login' ? 'current-password' : 'new-password'
               "
           /></label>
-          <label v-if="['register', 'reset', 'password'].includes(action)"
+          <p v-if="setsPassword" id="password-requirements" class="form-text mb-0">
+            {{ passwordRequirements }}
+          </p>
+          <label v-if="setsPassword"
             >Confirme a senha<input
               v-model="form.password_confirmation"
               type="password"
               class="form-control"
               required
-              :minlength="passwordMinimum"
+              minlength="6"
               maxlength="1024"
               autocomplete="new-password"
           /></label>

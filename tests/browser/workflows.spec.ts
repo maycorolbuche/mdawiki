@@ -27,6 +27,7 @@ test('registration opens activation with the signup email and an empty code', as
     if (path === '/auth/register') {
       expect(method).toBe('POST')
       expect(data.email).toBe(email)
+      expect(data.password).toBe('Abc1!2')
       return { message: 'Confira seu e-mail.' }
     }
     return {}
@@ -37,6 +38,10 @@ test('registration opens activation with the signup email and an empty code', as
   await page.getByLabel('Senha', { exact: true }).fill('abc123')
   await page.getByLabel('Confirme a senha').fill('abc123')
   await page.getByRole('button', { name: 'Criar conta', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Use pelo menos 6 caracteres, com uma letra maiúscula, um número e um símbolo.')
+  await page.getByLabel('Senha', { exact: true }).fill('Abc1!2')
+  await page.getByLabel('Confirme a senha').fill('Abc1!2')
+  await page.getByRole('button', { name: 'Criar conta', exact: true }).click()
   await expect(page).toHaveURL(/\/p\/ativar-conta\?email=/)
   await expect(page.getByLabel('E-mail do cadastro')).toHaveValue(email)
   const code = page.getByLabel('Código de ativação')
@@ -44,7 +49,7 @@ test('registration opens activation with the signup email and an empty code', as
   await expect(code).toBeFocused()
 })
 
-test('activation shows success on login and the first login opens the profile', async ({ page }) => {
+test('activation shows success and login without an origin opens home', async ({ page }) => {
   await mock(page, path => {
     if (path === '/auth/login') return { user, csrf_token: 'csrf-rotated', first_login: true }
     if (path === '/profile') return user
@@ -57,8 +62,22 @@ test('activation shows success on login and the first login opens the profile', 
   await page.getByLabel('E-mail', { exact: true }).fill(user.EMAIL)
   await page.getByLabel('Senha', { exact: true }).fill('abc123')
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page).toHaveURL(/\/p\/perfil$/)
-  await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(user.NOME)
+  await expect(page).toHaveURL('/')
+})
+
+test('header login returns to the previous page with its query, even on first login', async ({ page }) => {
+  await mock(page, path => {
+    if (path === '/auth/login') return { user, csrf_token: 'csrf-rotated', first_login: true }
+    return { items: [] }
+  })
+  await page.goto('/p/busca/?q=Teste')
+  await page.getByRole('navigation', { name: 'Conta' }).getByRole('link', { name: 'Login', exact: true }).click()
+  await expect(page).toHaveURL(/\/p\/login\?redirect=/)
+  await page.reload()
+  await page.getByLabel('E-mail', { exact: true }).fill(user.EMAIL)
+  await page.getByLabel('Senha', { exact: true }).fill('valid-password')
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+  await expect(page).toHaveURL('/p/busca/?q=Teste')
 })
 
 test('login opens the new editor and saves through API with rotated CSRF', async ({ page }) => {
@@ -74,21 +93,21 @@ test('login opens the new editor and saves through API with rotated CSRF', async
   await page.getByLabel('E-mail', { exact: true }).fill('editor@example.test')
   await page.getByLabel('Senha', { exact: true }).fill('valid-password')
   await page.getByRole('button', { name: 'Entrar', exact: true }).click()
-  await expect(page.getByLabel('Código wiki', { exact: true })).toHaveValue('# Original')
-  await page.getByLabel('Código wiki', { exact: true }).fill('# Alterado')
+  await expect(page.getByLabel('Código Markdown', { exact: true })).toHaveText('# Original')
+  await page.getByLabel('Código Markdown', { exact: true }).fill('# Alterado')
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.locator('.wiki-content')).toContainText('Conteúdo salvo.')
-  expect(saved).toEqual({ title: 'Teste', source: '# Alterado', base_version: 'v1' })
+  expect(saved).toEqual({ title: 'Teste', source: '# Alterado', format: 'markdown', base_version: 'v1' })
   await expect(page).toHaveURL(/\/Teste\/$/)
 })
 
 test('conflict keeps the edited source visible and never overwrites silently', async ({ page }) => {
   await mock(page, path => path.endsWith('/editor') ? { title: 'Teste', source: 'Original', base_version: 'v1' } : { status: 409, error: { code: 'edit_conflict', message: 'Outra edição foi salva.' } }, true)
   await page.goto('/Teste/editar')
-  await page.getByLabel('Código wiki', { exact: true }).fill('Minha edição')
+  await page.getByLabel('Código Markdown', { exact: true }).fill('Minha edição')
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('Outra edição')
-  await expect(page.getByLabel('Código wiki', { exact: true })).toHaveValue('Minha edição')
+  await expect(page.getByLabel('Código Markdown', { exact: true })).toHaveText('Minha edição')
 })
 
 test('history compares and restores an actual selected revision through API', async ({ page }) => {
@@ -178,7 +197,7 @@ test('editor toolbar previews unsaved source in a modal without saving and fits 
     return {}
   }, true)
   await page.goto('/Teste/editar')
-  const editor = page.getByLabel('Código wiki', { exact: true })
+  const editor = page.getByLabel('Código Markdown', { exact: true })
   await editor.fill('Minha edição')
   const toolbar = page.getByRole('navigation', { name: 'Ações da página' })
   await expect(toolbar.getByRole('link', { name: 'Voltar', exact: true })).toBeVisible()
@@ -192,7 +211,7 @@ test('editor toolbar previews unsaved source in a modal without saving and fits 
   expect(await page.evaluate(() => (window as any).bad)).toBeUndefined()
   await page.screenshot({ path: 'test-results/editor-preview-desktop.png' })
   await modal.press('Escape')
-  await expect(editor).toHaveValue('Minha edição')
+  await expect(editor).toHaveText('Minha edição')
   await expect(toolbar.getByRole('button', { name: 'Visualizar página' })).toBeFocused()
   await page.setViewportSize({ width: 390, height: 844 })
   await toolbar.getByRole('button', { name: 'Visualizar página' }).click()
@@ -202,7 +221,7 @@ test('editor toolbar previews unsaved source in a modal without saving and fits 
   expect(box.x + box.width).toBeLessThanOrEqual(390)
   await page.screenshot({ path: 'test-results/editor-preview-mobile.png' })
   await modal.getByRole('button', { name: 'Fechar', exact: true }).last().click()
-  await expect(editor).toHaveValue('Minha edição')
+  await expect(editor).toHaveText('Minha edição')
   expect(saved).toBe(false)
 })
 
@@ -210,7 +229,7 @@ test('preview failure stays in modal and retry preserves the unsaved editor', as
   let fail = true
   await mock(page, path => path.endsWith('/editor') ? { title: 'Teste', source: 'Original', base_version: 'v1' } : fail ? { status: 503, error: { message: 'Prévia indisponível.' } } : { html: '<p>Recuperada</p>' }, true)
   await page.goto('/Teste/editar')
-  const editor = page.getByLabel('Código wiki', { exact: true })
+  const editor = page.getByLabel('Código Markdown', { exact: true })
   await editor.fill('Não salvar')
   await page.getByRole('button', { name: 'Visualizar página' }).click()
   const modal = page.getByRole('dialog', { name: 'Visualizar página' })
@@ -219,7 +238,7 @@ test('preview failure stays in modal and retry preserves the unsaved editor', as
   await modal.getByRole('button', { name: 'Tentar novamente' }).click()
   await expect(modal.locator('.wiki-content')).toContainText('Recuperada')
   await modal.press('Escape')
-  await expect(editor).toHaveValue('Não salvar')
+  await expect(editor).toHaveText('Não salvar')
 })
 
 test('history modal switches between merged and side-by-side differences without losing revisions', async ({ page }) => {
@@ -265,7 +284,7 @@ test('revision modals show the matching author, avatar and timestamp in both com
   await page.locator('tbody tr').last().getByRole('button', { name: 'Visualizar', exact: true }).click()
   const revision = page.getByRole('dialog', { name: 'Revisão 1', exact: true })
   await expect(revision.locator('.revision-metadata')).toContainText(old.author)
-  await expect(revision.locator('.revision-metadata')).toContainText(old.created_at)
+  await expect(revision.locator('.revision-metadata')).toContainText('18/11/2026 09:15:22')
   await expect(revision.locator('.history-author-avatar')).toHaveAttribute('src', old.author_photo)
   await revision.press('Escape')
   await page.getByRole('button', { name: 'Comparar versões' }).click()
@@ -274,17 +293,17 @@ test('revision modals show the matching author, avatar and timestamp in both com
   const earlier = modal.getByRole('region', { name: 'Dados da revisão anterior' })
   const later = modal.getByRole('region', { name: 'Dados da revisão nova' })
   await expect(earlier).toContainText(old.author)
-  await expect(earlier).toContainText(old.created_at)
+  await expect(earlier).toContainText('18/11/2026 09:15:22')
   await expect(earlier.locator('img')).toHaveAttribute('src', old.author_photo)
   await expect(later).toContainText(current.author)
-  await expect(later).toContainText(current.created_at)
+  await expect(later).toContainText('19/11/2026 18:30:45')
   await modal.getByLabel('Modo de visualização').selectOption('split')
   const columns = modal.getByRole('columnheader')
   await expect(columns.first()).toContainText(old.author)
-  await expect(columns.first()).toContainText(old.created_at)
+  await expect(columns.first()).toContainText('18/11/2026 09:15:22')
   await expect(columns.first().locator('img')).toHaveAttribute('src', old.author_photo)
   await expect(columns.last()).toContainText(current.author)
-  await expect(columns.last()).toContainText(current.created_at)
+  await expect(columns.last()).toContainText('19/11/2026 18:30:45')
   await expect(columns.last().locator('img')).toHaveAttribute('src', current.author_photo)
   await page.screenshot({ path: 'test-results/history-metadata-split.png' })
   await page.setViewportSize({ width: 390, height: 844 })
@@ -294,11 +313,11 @@ test('revision modals show the matching author, avatar and timestamp in both com
 test('unchanged save stays in editor and explains that no revision was created', async ({ page }) => {
   await mock(page, (path, method) => path.endsWith('/editor') ? { title: 'Teste', source: 'Original', base_version: 'v1' } : { unchanged: true, slug: 'Teste', revision: 1, base_version: 'v1' }, true)
   await page.goto('/Teste/editar')
-  await expect(page.getByLabel('Código wiki', { exact: true })).toHaveValue('Original')
+  await expect(page.getByLabel('Código Markdown', { exact: true })).toHaveText('Original')
   await page.getByRole('button', { name: 'Salvar', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('Não foram detectadas alterações na página. Nenhuma revisão foi criada.')
   await expect(page).toHaveURL(/\/Teste\/editar$/)
-  await expect(page.getByLabel('Código wiki', { exact: true })).toHaveValue('Original')
+  await expect(page.getByLabel('Código Markdown', { exact: true })).toHaveText('Original')
 })
 
 test('history shows category changes and counts Unicode source characters', async ({ page }) => {
@@ -323,7 +342,7 @@ test('delete confirmation saves blank source only after confirming and cancellat
     return { id: 'teste', slug: 'Teste', title: 'Teste', html: '', description: '', canonical_url: '' }
   }, true)
   await page.goto('/Teste/editar')
-  const editor = page.getByLabel('Código wiki', { exact: true })
+  const editor = page.getByLabel('Código Markdown', { exact: true })
   await editor.fill('Rascunho')
   const remove = page.getByRole('navigation', { name: 'Ações da página' }).getByRole('button', { name: 'Excluir página' })
   await remove.click()
@@ -332,29 +351,29 @@ test('delete confirmation saves blank source only after confirming and cancellat
   await expect(dialog.getByRole('button', { name: 'Cancelar', exact: true })).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Excluir página', exact: true })).toBeVisible()
   await dialog.getByRole('button', { name: 'Cancelar' }).click()
-  await expect(editor).toHaveValue('Rascunho')
+  await expect(editor).toHaveText('Rascunho')
   expect(writes).toHaveLength(0)
   await remove.click()
   await dialog.press('Escape')
-  await expect(editor).toHaveValue('Rascunho')
+  await expect(editor).toHaveText('Rascunho')
   expect(writes).toHaveLength(0)
   await remove.click()
   await dialog.getByRole('button', { name: 'Excluir página', exact: true }).click()
   await expect(page).toHaveURL(/\/Teste\/$/)
-  expect(writes).toEqual([{ title: 'Teste', source: '', base_version: 'v1' }])
+  expect(writes).toEqual([{ title: 'Teste', source: '', format: 'markdown', base_version: 'v1' }])
 })
 
 test('delete conflict leaves the editor draft and confirmation available for cancellation', async ({ page }) => {
   await mock(page, path => path.endsWith('/editor') ? { title: 'Teste', source: 'Original', base_version: 'v1', exists: true } : { status: 409, error: { code: 'edit_conflict', message: 'Outra edição foi salva.' } }, true)
   await page.goto('/Teste/editar')
-  const editor = page.getByLabel('Código wiki', { exact: true })
+  const editor = page.getByLabel('Código Markdown', { exact: true })
   await editor.fill('Preservar rascunho')
   await page.getByRole('button', { name: 'Excluir página', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: 'Excluir página' })
   await dialog.getByRole('button', { name: 'Excluir página', exact: true }).click()
   await expect(dialog.getByRole('alert')).toContainText('Outra edição')
   await dialog.getByRole('button', { name: 'Cancelar' }).click()
-  await expect(editor).toHaveValue('Preservar rascunho')
+  await expect(editor).toHaveText('Preservar rascunho')
 })
 
 
@@ -389,7 +408,7 @@ test('a página inexistente oferece dois botões de criação e abre o formulár
     return { status: 404, error: { code: 'not_found', message: 'Página não encontrada.' } }
   }, true)
   await page.goto('/Esd/')
-  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Esd' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Criar Página', exact: true })).toHaveCount(2)
   await page.locator('.article-body').getByRole('link', { name: 'Criar Página' }).click()
   await expect(page).toHaveURL(/\/Esd\/editar$/)
@@ -448,4 +467,50 @@ test('administrators can remove a missing image with no revisions from the menu'
   await expect(row).toHaveCount(0)
   await expect(page.getByRole('status')).toContainText('Imagem “Ausente” removida.')
   expect(removed).toBe(true)
+})
+
+test('administrators can sort missing pages by reference count or name', async ({ page }) => {
+  await mock(page, () => ({}), true, { ...user, NIVEL: 5, role: 'admin' } as typeof user & { role: string })
+  await page.route('http://127.0.0.1:8080/v1/admin/non-existent-pages?**', route => {
+    const params = new URL(route.request().url()).searchParams
+    const order = params.get('order')
+    const byTitle = params.get('sort') === 'title'
+    const items = [
+      { id: '/primeira', slug: 'Primeira', title: 'Primeira', reference_count: 12 },
+      { id: '/segunda', slug: 'Segunda', title: 'Segunda', reference_count: 1 },
+    ]
+    return route.fulfill({ headers, json: { data: { items: (byTitle ? order === 'desc' : order === 'asc') ? items.reverse() : items, page: 1, page_size: 30, total: 2 } } })
+  })
+  await page.goto('/a/')
+  await page.getByRole('main').getByRole('link', { name: 'Páginas inexistentes', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Páginas inexistentes' })).toBeVisible()
+  const first = page.locator('tbody tr').first()
+  await expect(first.getByRole('link')).toHaveText('Primeira')
+  await expect(first.getByRole('cell', { name: '12' })).toBeVisible()
+  await page.getByRole('button', { name: 'Ordenar referências da menor para a maior' }).click()
+  await expect(first.getByRole('link')).toHaveText('Segunda')
+  await page.getByRole('button', { name: 'Ordenar referências da maior para a menor' }).click()
+  await expect(first.getByRole('link')).toHaveText('Primeira')
+  await page.getByRole('button', { name: 'Ordenar nomes de A a Z' }).click()
+  await expect(page.getByRole('columnheader', { name: /Ordenar nomes/ })).toHaveAttribute('aria-sort', 'ascending')
+  await expect(first.getByRole('link')).toHaveText('Primeira')
+  await page.getByRole('button', { name: 'Ordenar nomes de Z a A' }).click()
+  await expect(first.getByRole('link')).toHaveText('Segunda')
+})
+
+test('administrators open the uncategorized page grid from the menu', async ({ page }) => {
+  await mock(page, () => ({}), true, { ...user, NIVEL: 5, role: 'admin' } as typeof user & { role: string })
+  await page.route('http://127.0.0.1:8080/v1/admin/pages?**', route => {
+    expect(new URL(route.request().url()).searchParams.get('uncategorized')).toBe('1')
+    return route.fulfill({ headers, json: { data: {
+      items: [{ id: 1, slug: 'Artigo-Sem-Categoria', title: 'Artigo sem categoria', characters: 42, categories: [] }],
+      page: 1, page_size: 30, total: 1,
+    } } })
+  })
+  await page.goto('/a/')
+  await page.getByRole('main').getByRole('link', { name: 'Páginas sem categoria', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Páginas sem categoria' })).toBeVisible()
+  const grid = page.getByRole('table')
+  await expect(grid.getByRole('link', { name: 'Artigo sem categoria' })).toHaveAttribute('href', '/Artigo-Sem-Categoria/')
+  await expect(grid.getByRole('cell', { name: '42' })).toBeVisible()
 })

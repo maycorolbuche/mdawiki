@@ -3,7 +3,7 @@
   { "slug": "paginas", "type": "paginas", "legacy": "Páginas", "title": "Páginas" },
   { "slug": "imagens", "type": "imagens", "legacy": "Imagens", "title": "Imagens" },
   { "slug": "videos", "type": "videos", "legacy": "Vídeos", "title": "Vídeos" },
-  { "slug": "links-inexistentes", "type": "links_inexistentes", "legacy": "Links_Inexistentes", "title": "Links inexistentes" },
+  { "slug": "links-inexistentes", "type": "links_inexistentes", "legacy": "Links_Inexistentes", "title": "Páginas inexistentes" },
   { "slug": "paginas-sem-categoria", "type": "paginas_sem_categoria", "legacy": "Páginas_Sem_Categoria", "title": "Páginas sem categoria" },
   { "slug": "redirecionamentos", "type": "redirecionamentos", "legacy": "Redirecionamentos", "title": "Redirecionamentos" },
   { "slug": "imagens-inexistentes", "type": "imagens_inexistentes", "legacy": "Imagens_Inexistentes", "title": "Imagens inexistentes" }
