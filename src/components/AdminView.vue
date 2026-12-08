@@ -6,6 +6,7 @@ import AdminDisambiguationsView from "./AdminDisambiguationsView.vue";
 import AdminImagesView from "./AdminImagesView.vue";
 import AdminMissingPagesView from "./AdminMissingPagesView.vue";
 import AdminPagesView from "./AdminPagesView.vue";
+import AdminStatisticsView from "./AdminStatisticsView.vue";
 import AdminUsersView from "./AdminUsersView.vue";
 import AdminMediaThumbnail from "./AdminMediaThumbnail.vue";
 import type { SessionClient } from "../services/session";
@@ -63,6 +64,7 @@ const images = computed(() => route.meta.adminImages === true);
 const missingPages = computed(() => route.meta.adminMissingPages === true);
 const uncategorizedPages = computed(() => route.meta.adminUncategorizedPages === true);
 const pages = computed(() => route.meta.adminPages === true);
+const statistics = computed(() => route.meta.adminStatistics === true);
 const users = computed(() => route.meta.adminUsers === true);
 const files = computed(() => route.meta.adminFiles === true);
 const matched = computed(() =>
@@ -199,7 +201,8 @@ watch(files, (enabled) => {
                     ? "Imagens inexistentes"
                     : uncategorizedPages ? "Páginas sem categoria"
                     : missingPages ? "Páginas inexistentes"
-                    : disambiguations ? "Desambiguações" : "Administração"
+                    : disambiguations ? "Desambiguações"
+                    : statistics ? "Estatísticas" : "Administração"
         }}
       </h1>
       <p v-if="access === 'loading'" role="status">Verificando acesso…</p>
@@ -220,7 +223,9 @@ watch(files, (enabled) => {
         <AdminPagesView v-else-if="pages || uncategorizedPages" :key="route.path" :uncategorized="uncategorizedPages" />
         <AdminDisambiguationsView v-else-if="disambiguations" />
         <AdminUsersView v-else-if="users" />
+        <AdminStatisticsView v-else-if="statistics" />
         <ul v-else-if="!files" class="article-list">
+          <li><RouterLink to="/a/estatisticas">Estatísticas</RouterLink></li>
           <li><RouterLink to="/a/images">Imagens</RouterLink></li>
           <li><RouterLink to="/a/non-existent-images">Imagens inexistentes</RouterLink></li>
           <li><RouterLink to="/a/pages">Páginas</RouterLink></li>
