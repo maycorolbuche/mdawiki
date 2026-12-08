@@ -1,4 +1,5 @@
-import { nextTick } from 'vue'
+import { nextTick, watch } from 'vue'
+import type { SessionClient } from './session'
 import type { Router, RouteLocationNormalizedLoaded } from 'vue-router'
 
 declare global {
@@ -23,7 +24,7 @@ function withoutQuery(value: string): string {
   try { const url = new URL(value); return url.origin + url.pathname } catch { return '' }
 }
 
-export function installGoogleServices(router: Router, config: GoogleConfig): () => void {
+export function installGoogleServices(router: Router, session: SessionClient, config: GoogleConfig): () => void {
   if (!config.enabled || installed.has(router)) return () => {}
   installed.add(router)
   const analyticsId = /^G-[A-Z0-9]+$/.test(config.analyticsId) ? config.analyticsId : ''
@@ -32,11 +33,35 @@ export function installGoogleServices(router: Router, config: GoogleConfig): () 
   let previousRoute = ''
   let referrer = withoutQuery(document.referrer)
 
+  function updateAds() {
+    if (!adsenseClient || !session.state.confirmed || router.currentRoute.value.meta.action === 'login') return
+    if (session.state.plus?.active) {
+      // AdSense can continue running after its script element is removed.
+      if (document.getElementById('mdawiki-adsense')) window.location.reload()
+      return
+    }
+    script('mdawiki-adsense', `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`, 'anonymous')
+  }
+
+  function refreshSession() {
+    if (document.visibilityState === 'visible') void session.refresh().catch(() => {})
+  }
+
+  const stopAds = watch(() => [session.state.confirmed, session.state.plus] as const, ([confirmed, plus], _, cleanup) => {
+    updateAds()
+    if (!confirmed || plus?.refresh_after_seconds == null) return
+    const delay = Math.min(plus.refresh_after_seconds * 1000, 2_147_483_647)
+    const timer = window.setTimeout(() => void session.refresh().catch(() => {}), delay)
+    cleanup(() => window.clearTimeout(timer))
+  }, { immediate: true })
+  document.addEventListener('visibilitychange', refreshSession)
+
   async function track(route: RouteLocationNormalizedLoaded) {
     const editing = route.meta.action === 'editor'
     const changed = previousRoute !== route.path
     previousRoute = route.path
-    if (adsenseClient) script('mdawiki-adsense', `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClient}`, 'anonymous')
+    updateAds()
+    if (!session.state.confirmed) void session.initialize().catch(() => {})
     if (editing || !analyticsId || !changed) return // The legacy Analytics header excludes editing pages.
     await nextTick()
     if (router.currentRoute.value !== route) return
@@ -55,5 +80,10 @@ export function installGoogleServices(router: Router, config: GoogleConfig): () 
   }
   const remove = router.afterEach((to, _from, failure) => { if (!failure) void track(to) })
   void track(router.currentRoute.value)
-  return () => { remove(); installed.delete(router) }
+  return () => {
+    remove()
+    stopAds()
+    document.removeEventListener('visibilitychange', refreshSession)
+    installed.delete(router)
+  }
 }

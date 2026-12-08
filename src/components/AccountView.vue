@@ -24,6 +24,12 @@ onBeforeUnmount(closeCrop);
 const route = useRoute(),
   router = useRouter(),
   api = inject<SessionClient>("session")!;
+const plusExpiration = computed(() => {
+  const expires = api.state.plus?.expires_at;
+  return expires ? new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo",
+  }).format(new Date(expires)) : "";
+});
 const action = computed(() => String(route.meta.action));
 const setsPassword = computed(() => ["register", "reset", "password"].includes(action.value));
 const passwordRequirements = "Use pelo menos 6 caracteres, com uma letra maiúscula, um número e um símbolo.";
@@ -251,6 +257,12 @@ async function savePhoto(data: string) {
         Confira seu e-mail e informe o código de 6 dígitos. Você também pode
         abrir esta tela pelo link enviado.
       </p>
+      <section v-if="action === 'profile' && !loading && api.state.user && api.state.confirmed"
+        class="mb-3" aria-labelledby="profile-plus">
+        <h2 id="profile-plus" class="h5">MDAWiki Plus</h2>
+        <p v-if="api.state.plus?.active">Ativo até {{ plusExpiration }} (horário de Brasília).</p>
+        <p v-else>Sem plano ativo.</p>
+      </section>
       <form v-if="!loading && !loginRequired" @submit.prevent="submit">
         <fieldset :disabled="busy" class="account-fields">
           <label v-if="['register'].includes(action)"

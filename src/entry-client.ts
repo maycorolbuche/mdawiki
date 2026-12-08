@@ -20,7 +20,7 @@ const defaults: Snapshot = {
 let snapshot = defaults
 const payload = document.getElementById('page-data')?.textContent
 if (payload && !payload.includes('<!--page-data-->')) snapshot = JSON.parse(payload)
-const { app, router } = createApplication(snapshot, false, Boolean(payload && !payload.includes('<!--page-data-->')))
+const { app, router, session } = createApplication(snapshot, false, Boolean(payload && !payload.includes('<!--page-data-->')))
 await router.isReady()
 app.mount('#app')
 
@@ -28,7 +28,7 @@ app.mount('#app')
 
 // Do not collect production metrics or show real ads on local/dev previews.
 if (import.meta.env.PROD && window.location.origin === new URL(snapshot.siteUrl).origin) {
-  installGoogleServices(router, { enabled: true, adsenseClient: googleConfig.adsenseClient,
+  installGoogleServices(router, session, { enabled: true, adsenseClient: googleConfig.adsenseClient,
     analyticsId: (import.meta.env.VITE_GOOGLE_ANALYTICS_ID || googleConfig.analyticsId).trim(),
   })
 }

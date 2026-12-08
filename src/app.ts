@@ -66,8 +66,9 @@ export function createApplication(snapshot: Snapshot, server = false, hydrate = 
   })
   const app = server || hydrate ? createSSRApp(App) : createApp(App)
   app.provide('snapshot', snapshot)
-  app.provide('session', createSession(snapshot))
+  const session = createSession(snapshot)
+  app.provide('session', session)
   app.use(router)
-  return { app, router }
+  return { app, router, session }
 }
 
