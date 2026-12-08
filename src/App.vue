@@ -45,7 +45,10 @@ watch(
   <a class="visually-hidden-focusable skip-link" href="#conteudo"
     >Ir para o conteúdo</a
   >
-  <div class="wiki-shell" :class="{ 'menu-collapsed': collapsed }">
+  <main v-if="route.meta.action === 'login'" id="conteudo" tabindex="-1">
+    <RouterView />
+  </main>
+  <div v-else class="wiki-shell" :class="{ 'menu-collapsed': collapsed }">
     <header class="site-header">
       <div class="header-brand">
         <RouterLink to="/" aria-label="MDAWiki — Página inicial">

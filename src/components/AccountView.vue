@@ -31,6 +31,8 @@ const plusExpiration = computed(() => {
     dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo",
   }).format(new Date(expires)) : "";
 });
+const base = import.meta.env.BASE_URL;
+const showPassword = ref(false);
 const action = computed(() => String(route.meta.action));
 const setsPassword = computed(() => ["register", "reset", "password"].includes(action.value));
 const passwordRequirements = "Use pelo menos 6 caracteres, com uma letra maiúscula, um número e um símbolo.";
@@ -65,6 +67,7 @@ const protectedAction = computed(() =>
 );
 async function load() {
   closeCrop();
+  showPassword.value = false;
   Object.keys(form).forEach((k) => delete form[k]);
   error.value = "";
   message.value = "";
@@ -232,7 +235,91 @@ async function savePhoto(data: string) {
 }
 </script>
 <template>
-  <section class="card article-card">
+  <div v-if="action === 'login'" class="login-page">
+    <div class="login-layout">
+      <aside class="login-brand">
+        <img
+          :src="`${base}assets/logo_mdawiki_initials.svg`"
+          alt="MDAWiki"
+          class="login-logo"
+        />
+        <p>A enciclopédia dos Desbravadores e Aventureiros</p>
+        <i class="bi bi-compass login-compass" aria-hidden="true"></i>
+      </aside>
+
+      <section class="login-panel" aria-labelledby="login-title">
+        <RouterLink class="login-back" to="/">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          Voltar ao início
+        </RouterLink>
+
+        <h1 id="login-title">{{ titles.login }}</h1>
+        <p class="login-intro">Acesse sua conta para colaborar com a wiki.</p>
+
+        <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
+        <p v-if="message" class="alert alert-success" role="status">{{ message }}</p>
+
+        <form @submit.prevent="submit">
+          <fieldset :disabled="busy" class="login-fields">
+            <div>
+              <label for="login-email" class="form-label">E-mail</label>
+              <input
+                id="login-email"
+                v-model="form.email"
+                name="email"
+                type="email"
+                class="form-control"
+                required
+                maxlength="150"
+                autocomplete="username"
+              />
+            </div>
+
+            <div>
+              <label for="login-password" class="form-label">Senha</label>
+              <div class="input-group">
+                <input
+                  id="login-password"
+                  v-model="form.password"
+                  name="password"
+                  :type="showPassword ? 'text' : 'password'"
+                  class="form-control"
+                  required
+                  maxlength="1024"
+                  autocomplete="current-password"
+                />
+                <button
+                  type="button"
+                  class="btn login-password-toggle"
+                  :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+                  @click="showPassword = !showPassword"
+                >
+                  <i :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="login-options">
+              <label class="login-remember">
+                <input v-model="form.remember" class="form-check-input" type="checkbox" />
+                Manter conectado por 30 dias
+              </label>
+              <RouterLink to="/p/esqueci-minha-senha">Esqueci minha senha</RouterLink>
+            </div>
+
+            <button class="btn login-submit" type="submit">
+              {{ busy ? "Aguarde…" : "Entrar" }}
+            </button>
+          </fieldset>
+        </form>
+
+        <p class="login-register">
+          Ainda não tem conta? <RouterLink to="/p/cadastro">Criar conta</RouterLink>
+        </p>
+      </section>
+    </div>
+  </div>
+  <section v-else class="card article-card">
     <div class="article-body">
       <h1>{{ titles[action] }}</h1>
       <p v-if="loading" role="status">Carregando…</p>
@@ -269,7 +356,7 @@ async function savePhoto(data: string) {
           /></label>
           <label
             v-if="
-              ['login', 'register', 'forgot', 'reset', 'email'].includes(action)
+              ['register', 'forgot', 'reset', 'email'].includes(action)
             "
             >{{ action === "email" ? "Novo e-mail" : "E-mail"
             }}<input
@@ -289,19 +376,17 @@ async function savePhoto(data: string) {
               autocomplete="current-password"
           /></label>
           <label
-            v-if="action === 'login' || setsPassword"
-            >{{ ["login", "register"].includes(action) ? "Senha" : "Nova senha"
+            v-if="setsPassword"
+            >{{ action === "register" ? "Senha" : "Nova senha"
             }}<input
               v-model="form.password"
               type="password"
               class="form-control"
               required
-              :minlength="setsPassword ? 6 : undefined"
-              :aria-describedby="setsPassword ? 'password-requirements' : undefined"
+              minlength="6"
+              aria-describedby="password-requirements"
               maxlength="1024"
-              :autocomplete="
-                action === 'login' ? 'current-password' : 'new-password'
-              "
+              autocomplete="new-password"
           /></label>
           <p v-if="setsPassword" id="password-requirements" class="form-text mb-0">
             {{ passwordRequirements }}
@@ -395,23 +480,17 @@ async function savePhoto(data: string) {
             {{
               busy
                 ? "Aguarde…"
-                : action === "login"
-                  ? "Entrar"
-                  : action === "register"
-                    ? "Criar conta"
-                    : action === "forgot"
-                      ? "Enviar instruções"
-                      : action === "activate"
-                        ? "Ativar conta"
-                        : action === "email" && !form.code
-                          ? "Enviar código"
-                          : "Salvar"
+                : action === "register"
+                  ? "Criar conta"
+                  : action === "forgot"
+                    ? "Enviar instruções"
+                    : action === "activate"
+                      ? "Ativar conta"
+                      : action === "email" && !form.code
+                        ? "Enviar código"
+                        : "Salvar"
             }}
           </button>
-          <label v-if="action === 'login'" class="d-flex flex-row gap-2"
-            ><input v-model="form.remember" type="checkbox" />Manter conectado
-            por 30 dias</label
-          >
         </fieldset>
       </form>
       <button
@@ -446,3 +525,195 @@ async function savePhoto(data: string) {
     @confirm="savePhoto"
   />
 </template>
+
+<style scoped>
+.login-page {
+  --login-ink: #252039;
+  --login-accent: #593690;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 3.5rem);
+  background: radial-gradient(ellipse at 12% 0%, #ede5f8, transparent 55%), #f6f5f9;
+  color: var(--login-ink);
+  font-size: 1rem;
+}
+
+.login-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  width: min(100%, 64rem);
+  overflow: hidden;
+  border: 1px solid #e7e1ee;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: 0 1.5rem 4rem #2c184619;
+}
+
+.login-brand {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5rem;
+  overflow: hidden;
+  padding: clamp(2rem, 5vw, 3.75rem);
+  background: radial-gradient(ellipse at 100% 100%, #604184, transparent 72%), #241538;
+  color: #fff;
+}
+
+.login-logo {
+  display: block;
+  width: min(9rem, 100%);
+  padding: .65rem .85rem;
+  border-radius: .75rem;
+  background: #fff;
+}
+
+.login-brand p {
+  max-width: 16ch;
+  margin: 0;
+  font-size: clamp(1.5rem, 3.2vw, 2.75rem);
+  font-weight: 750;
+  line-height: 1.17;
+  letter-spacing: -.035em;
+}
+
+.login-compass {
+  position: absolute;
+  z-index: -1;
+  right: -2.25rem;
+  bottom: -5rem;
+  color: #fff;
+  opacity: .13;
+  font-size: clamp(11rem, 23vw, 19rem);
+  transform: rotate(-16deg);
+}
+
+.login-panel {
+  padding: clamp(1.5rem, 5vw, 3.75rem);
+}
+
+.login-back {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: 2rem;
+}
+
+.login-page a {
+  color: var(--login-accent);
+  font-weight: 650;
+  text-underline-offset: .2em;
+}
+
+.login-panel h1 {
+  margin-bottom: .65rem;
+  color: inherit;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+
+.login-intro {
+  margin-bottom: 1.75rem;
+  color: #625b70;
+}
+
+.login-fields {
+  display: grid;
+  gap: 1.2rem;
+  min-width: 0;
+}
+
+.login-fields .form-label {
+  font-weight: 650;
+}
+
+.login-fields .form-control,
+.login-password-toggle {
+  min-height: 3rem;
+  border-color: #c6bdcf;
+}
+
+.login-password-toggle {
+  --bs-btn-color: #514665;
+  --bs-btn-bg: #f8f5fb;
+  --bs-btn-border-color: #c6bdcf;
+  --bs-btn-hover-color: #33224c;
+  --bs-btn-hover-bg: #ede5f5;
+  --bs-btn-hover-border-color: #a69ab3;
+  min-width: 3rem;
+}
+
+.login-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  font-size: .875rem;
+}
+
+.login-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.login-remember input {
+  flex: none;
+  margin-top: 0;
+}
+
+.login-submit {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #593690;
+  --bs-btn-border-color: #593690;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #472674;
+  --bs-btn-hover-border-color: #472674;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #3b205f;
+  --bs-btn-active-border-color: #3b205f;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #593690;
+  --bs-btn-disabled-border-color: #593690;
+  min-height: 3rem;
+  font-weight: 700;
+}
+
+.login-page :is(a, button, input):focus-visible {
+  outline: 2px solid #593690;
+  outline-offset: 2px;
+}
+
+.login-register {
+  margin: 1.65rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid #e7e1ee;
+  color: #625b70;
+}
+
+@media (max-width: 720px) {
+  .login-layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 32rem;
+  }
+
+  .login-brand {
+    gap: 1rem;
+    padding: 1.5rem;
+  }
+
+  .login-brand p {
+    max-width: 24ch;
+  }
+
+  .login-compass {
+    bottom: -4rem;
+  }
+}
+</style>
