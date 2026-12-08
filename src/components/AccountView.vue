@@ -27,17 +27,23 @@ const route = useRoute(),
   api = inject<SessionClient>("session")!;
 const plusExpiration = computed(() => {
   const expires = api.state.plus?.expires_at;
-  return expires ? new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo",
-  }).format(new Date(expires)) : "";
+  return expires
+    ? new Intl.DateTimeFormat("pt-BR", {
+        dateStyle: "short",
+        timeStyle: "short",
+        timeZone: "America/Sao_Paulo",
+      }).format(new Date(expires))
+    : "";
 });
 const base = import.meta.env.BASE_URL;
 const showPassword = ref(false);
 const action = computed(() => String(route.meta.action));
-const setsPassword = computed(() => ["register", "reset", "password"].includes(action.value));
-const passwordRequirements = "Use pelo menos 6 caracteres, com uma letra maiúscula, um número e um símbolo.";
+const setsPassword = computed(() =>
+  ["register", "reset", "password"].includes(action.value),
+);
+const passwordRequirements =
+  "Use pelo menos 6 caracteres, com uma letra maiúscula, um número e um símbolo.";
 const titles: Record<string, string> = {
-  login: "Entrar na MDAWiki",
   register: "Criar conta",
   forgot: "Recuperar senha",
   reset: "Redefinir senha",
@@ -121,8 +127,13 @@ async function submit() {
   try {
     if (setsPassword.value) {
       const password = form.password;
-      if ([...password].length < 6 || new TextEncoder().encode(password).length > 1024
-        || !/\p{Lu}/u.test(password) || !/\p{Nd}/u.test(password) || !/[\p{P}\p{S}]/u.test(password)) {
+      if (
+        [...password].length < 6 ||
+        new TextEncoder().encode(password).length > 1024 ||
+        !/\p{Lu}/u.test(password) ||
+        !/\p{Nd}/u.test(password) ||
+        !/[\p{P}\p{S}]/u.test(password)
+      ) {
         error.value = passwordRequirements;
         return;
       }
@@ -158,7 +169,9 @@ async function submit() {
     if (action.value === "profile" && api.state.user)
       Object.assign(api.state.user, result);
     if (action.value === "login") {
-      await router.replace(loginDestination(router, route.query.redirect) ?? "/");
+      await router.replace(
+        loginDestination(router, route.query.redirect) ?? "/",
+      );
     }
     if (action.value === "activate") {
       await router.replace({
@@ -253,11 +266,12 @@ async function savePhoto(data: string) {
           Voltar ao início
         </RouterLink>
 
-        <h1 id="login-title">{{ titles.login }}</h1>
         <p class="login-intro">Acesse sua conta para colaborar com a wiki.</p>
 
         <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
-        <p v-if="message" class="alert alert-success" role="status">{{ message }}</p>
+        <p v-if="message" class="alert alert-success" role="status">
+          {{ message }}
+        </p>
 
         <form @submit.prevent="submit">
           <fieldset :disabled="busy" class="login-fields">
@@ -294,17 +308,26 @@ async function savePhoto(data: string) {
                   :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
                   @click="showPassword = !showPassword"
                 >
-                  <i :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'" aria-hidden="true"></i>
+                  <i
+                    :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"
+                    aria-hidden="true"
+                  ></i>
                 </button>
               </div>
             </div>
 
             <div class="login-options">
               <label class="login-remember">
-                <input v-model="form.remember" class="form-check-input" type="checkbox" />
+                <input
+                  v-model="form.remember"
+                  class="form-check-input"
+                  type="checkbox"
+                />
                 Manter conectado por 30 dias
               </label>
-              <RouterLink to="/p/esqueci-minha-senha">Esqueci minha senha</RouterLink>
+              <RouterLink to="/p/esqueci-minha-senha"
+                >Esqueci minha senha</RouterLink
+              >
             </div>
 
             <button class="btn login-submit" type="submit">
@@ -314,7 +337,8 @@ async function savePhoto(data: string) {
         </form>
 
         <p class="login-register">
-          Ainda não tem conta? <RouterLink to="/p/cadastro">Criar conta</RouterLink>
+          Ainda não tem conta?
+          <RouterLink to="/p/cadastro">Criar conta</RouterLink>
         </p>
       </section>
     </div>
@@ -338,10 +362,20 @@ async function savePhoto(data: string) {
         Confira seu e-mail e informe o código de 6 dígitos. Você também pode
         abrir esta tela pelo link enviado.
       </p>
-      <section v-if="action === 'profile' && !loading && api.state.user && api.state.confirmed"
-        class="mb-3" aria-labelledby="profile-plus">
+      <section
+        v-if="
+          action === 'profile' &&
+          !loading &&
+          api.state.user &&
+          api.state.confirmed
+        "
+        class="mb-3"
+        aria-labelledby="profile-plus"
+      >
         <h2 id="profile-plus" class="h5">MDAWiki Plus</h2>
-        <p v-if="api.state.plus?.active">Ativo até {{ plusExpiration }} (horário de Brasília).</p>
+        <p v-if="api.state.plus?.active">
+          Ativo até {{ plusExpiration }} (horário de Brasília).
+        </p>
         <p v-else>Sem plano ativo.</p>
       </section>
       <form v-if="!loading && !loginRequired" @submit.prevent="submit">
@@ -355,9 +389,7 @@ async function savePhoto(data: string) {
               autocomplete="name"
           /></label>
           <label
-            v-if="
-              ['register', 'forgot', 'reset', 'email'].includes(action)
-            "
+            v-if="['register', 'forgot', 'reset', 'email'].includes(action)"
             >{{ action === "email" ? "Novo e-mail" : "E-mail"
             }}<input
               v-model="form.email"
@@ -375,8 +407,7 @@ async function savePhoto(data: string) {
               required
               autocomplete="current-password"
           /></label>
-          <label
-            v-if="setsPassword"
+          <label v-if="setsPassword"
             >{{ action === "register" ? "Senha" : "Nova senha"
             }}<input
               v-model="form.password"
@@ -388,7 +419,11 @@ async function savePhoto(data: string) {
               maxlength="1024"
               autocomplete="new-password"
           /></label>
-          <p v-if="setsPassword" id="password-requirements" class="form-text mb-0">
+          <p
+            v-if="setsPassword"
+            id="password-requirements"
+            class="form-text mb-0"
+          >
             {{ passwordRequirements }}
           </p>
           <label v-if="setsPassword"
@@ -534,7 +569,8 @@ async function savePhoto(data: string) {
   min-height: 100svh;
   place-items: center;
   padding: clamp(1rem, 4vw, 3.5rem);
-  background: radial-gradient(ellipse at 12% 0%, #ede5f8, transparent 55%), #f6f5f9;
+  background:
+    radial-gradient(ellipse at 12% 0%, #241538, transparent 55%), #241538;
   color: var(--login-ink);
   font-size: 1rem;
 }
@@ -559,16 +595,15 @@ async function savePhoto(data: string) {
   gap: 1.5rem;
   overflow: hidden;
   padding: clamp(2rem, 5vw, 3.75rem);
-  background: radial-gradient(ellipse at 100% 100%, #604184, transparent 72%), #241538;
+  background:
+    radial-gradient(ellipse at 100% 100%, #604184, transparent 72%), #241538;
   color: #fff;
 }
 
 .login-logo {
   display: block;
   width: min(9rem, 100%);
-  padding: .65rem .85rem;
-  border-radius: .75rem;
-  background: #fff;
+  padding: 0.65rem 0.85rem;
 }
 
 .login-brand p {
@@ -577,7 +612,7 @@ async function savePhoto(data: string) {
   font-size: clamp(1.5rem, 3.2vw, 2.75rem);
   font-weight: 750;
   line-height: 1.17;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
 }
 
 .login-compass {
@@ -586,7 +621,7 @@ async function savePhoto(data: string) {
   right: -2.25rem;
   bottom: -5rem;
   color: #fff;
-  opacity: .13;
+  opacity: 0.13;
   font-size: clamp(11rem, 23vw, 19rem);
   transform: rotate(-16deg);
 }
@@ -598,23 +633,23 @@ async function savePhoto(data: string) {
 .login-back {
   display: inline-flex;
   align-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
   margin-bottom: 2rem;
 }
 
 .login-page a {
   color: var(--login-accent);
   font-weight: 650;
-  text-underline-offset: .2em;
+  text-underline-offset: 0.2em;
 }
 
 .login-panel h1 {
-  margin-bottom: .65rem;
+  margin-bottom: 0.65rem;
   color: inherit;
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   font-weight: 750;
   line-height: 1.15;
-  letter-spacing: -.035em;
+  letter-spacing: -0.035em;
 }
 
 .login-intro {
@@ -653,14 +688,14 @@ async function savePhoto(data: string) {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: .75rem;
-  font-size: .875rem;
+  gap: 0.75rem;
+  font-size: 0.875rem;
 }
 
 .login-remember {
   display: inline-flex;
   align-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
 }
 
 .login-remember input {
