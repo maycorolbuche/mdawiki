@@ -12,6 +12,7 @@ import {
 import { useRoute, useRouter } from "vue-router";
 import type { SessionClient } from "../services/session";
 import { RequestError } from "../services/session";
+import { loginDestination } from "../config/routes";
 const AvatarCropModal = defineAsyncComponent(
   () => import("./AvatarCropModal.vue"),
 );
@@ -154,14 +155,7 @@ async function submit() {
     if (action.value === "profile" && api.state.user)
       Object.assign(api.state.user, result);
     if (action.value === "login") {
-      const redirect = String(route.query.redirect || "/");
-      await router.push(
-        result.first_login === true
-          ? "/p/perfil"
-          : redirect.startsWith("/") && !redirect.startsWith("//")
-            ? redirect
-            : "/",
-      );
+      await router.replace(loginDestination(router, route.query.redirect) ?? "/");
     }
     if (action.value === "activate") {
       await router.replace({
