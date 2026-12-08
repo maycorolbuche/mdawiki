@@ -699,7 +699,7 @@ async function savePhoto(data: string) {
 
 .login-feedback {
   padding: 0.85rem 1rem;
-  border-inline-end: 0.25rem solid var(--login-feedback-border);
+  border-inline-start: 0.25rem solid var(--login-feedback-border);
   background: var(--login-feedback-bg);
   color: var(--login-feedback-text);
 }
