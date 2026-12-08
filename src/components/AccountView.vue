@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { clubTypes } from "../services/club-types";
 import {
   computed,
   defineAsyncComponent,
@@ -77,6 +78,7 @@ const personal = [
   ["DATA_NASC", "Data de nascimento"],
   ["CIDADE", "Cidade"],
   ["ESTADO", "Estado"],
+  ["TIPO_CLUBE", "Tipo de clube"],
   ["CLUBE", "Clube"],
   ["ASSOCIACAO", "Associação / Missão"],
 ] as const;
@@ -158,6 +160,7 @@ async function load() {
       const profile = await api.request("/profile");
       if (currentLoad !== accountLoad) return;
       Object.assign(form, profile);
+      form.TIPO_CLUBE = profile.TIPO_CLUBE ?? "";
       api.state.user.photo = profile.photo ?? undefined;
     }
   } catch (e) {
@@ -246,10 +249,14 @@ async function submit() {
       email: "/profile/email",
     }[submittedAction];
     if (!endpoint) return;
+    const payload = { ...form };
+    if (submittedAction === "profile" && payload.TIPO_CLUBE && !clubTypes.some(([value]) => value === payload.TIPO_CLUBE)) {
+      delete payload.TIPO_CLUBE;
+    }
     const result = await api.request(
       endpoint,
       submittedAction === "profile" ? "PUT" : "POST",
-      form,
+      payload,
     );
     if (submittedAction === "profile" && api.state.user)
       Object.assign(api.state.user, result);
@@ -696,33 +703,21 @@ async function savePhoto(data: string) {
               autocomplete="one-time-code"
           /></label>
           <template v-if="action === 'profile'">
-            <label v-for="[key, label] in personal" :key="key"
-              >{{ label
-              }}<input
+            <label v-for="[key, label] in personal" :key="key">
+              {{ label }}
+              <select v-if="key === 'TIPO_CLUBE'" v-model="form.TIPO_CLUBE" :aria-label="label" class="form-select">
+                <option value=""></option>
+                <option v-for="[value, name] in clubTypes" :key="value" :value="value">{{ name }}</option>
+              </select>
+              <input
+                v-else
                 v-model="form[key]"
                 :type="key === 'DATA_NASC' ? 'date' : 'text'"
                 :required="key === 'NOME'"
                 class="form-control"
-                :maxlength="
-                  key === 'ESTADO'
-                    ? 2
-                    : key === 'APELIDO' ||
-                        key === 'CLUBE' ||
-                        key === 'ASSOCIACAO'
-                      ? 50
-                      : 150
-                "
-            /></label>
-            <label
-              >Tipo de clube<select
-                v-model="form.TIPO_CLUBE"
-                class="form-select"
-              >
-                <option value=""></option>
-                <option>Desbravadores</option>
-                <option>Aventureiros</option>
-              </select></label
-            >
+                :maxlength="key === 'ESTADO' ? 2 : ['APELIDO', 'CLUBE', 'ASSOCIACAO'].includes(key) ? 50 : 150"
+              />
+            </label>
             <label class="account-profile-wide"
               >Biografia<textarea
                 v-model="form.BIOGRAFIA"
