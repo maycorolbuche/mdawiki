@@ -50,7 +50,7 @@ for (const slug of new Set(Object.values(systemPages))) {
   await mkdir(directory, { recursive: true })
   await writeFile(join(directory, 'index.html'), await document('/p/' + slug + '/', null, true))
 }
-for (const path of ['a', 'a/files', 'a/users', 'a/pages', 'a/uncategorized-pages', 'a/images', 'a/non-existent-images', 'a/non-existent-pages', 'l', ...publicLists.map(list => 'l/' + list.slug)]) {
+for (const path of ['a', 'a/estatisticas', 'a/files', 'a/users', 'a/pages', 'a/uncategorized-pages', 'a/images', 'a/non-existent-images', 'a/non-existent-pages', 'l', ...publicLists.map(list => 'l/' + list.slug)]) {
   const directory = join('dist', path)
   await mkdir(directory, { recursive: true })
   await writeFile(join(directory, 'index.html'), await document('/' + path + '/', null, true))

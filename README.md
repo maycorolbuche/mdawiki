@@ -32,7 +32,7 @@ Rotas do frontend em `mda.wiki.br`. Os valores entre `< >` são parâmetros. O `
 | `/p/busca` | Pesquisar no wiki. Aceita `?q=<termo>` ou `/p/busca/<termo>`. |
 | `/p/listas` | Redireciona para `/l` ou para a lista correspondente ao parâmetro legado `type`. |
 | `/p/criar` | Informar o título de um artigo novo e abrir seu editor. |
-| `/p/estatisticas` | Consultar contagens de páginas, imagens, categorias e acessos, entre outros dados. |
+| `/a/estatisticas` | Consultar contagens de páginas, imagens e acessos como administrador. |
 | `/p/usuarios` | Consultar o diretório de usuários com filtros e visualização de dados, conforme as permissões. |
 | `/p/atualizar` | Consultar páginas para reprocessamento e acionar a atualização, conforme as permissões. |
 | `/p/doacao` | Abrir a página de doação com acesso ao PayPal. |
@@ -88,7 +88,6 @@ Outros endereços de catálogo existentes são `/@Documentação`, `/@Redirecion
 | `/page@AlterarEmail` | `/p/alterar-email` |
 | `/page@Busca` | `/p/busca` |
 | `/page@Listas` | `/p/listas` |
-| `/page@Estatisticas`, `/page@Estatísticas` | `/p/estatisticas` |
 | `/page@Usuarios`, `/page@Usuários` | `/p/usuarios` |
 | `/page@Atualizar` | `/p/atualizar` |
 | `/page@Doacao`, `/page@Doação` | `/p/doacao` |

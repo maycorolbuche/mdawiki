@@ -1321,3 +1321,26 @@ test("administrators open the uncategorized page grid from the menu", async ({
   ).toHaveAttribute("href", "/Artigo-Sem-Categoria/");
   await expect(grid.getByRole("cell", { name: "42" })).toBeVisible();
 });
+
+test("statistics are linked from administration and loaded by the admin endpoint", async ({ page, request }) => {
+  await mock(page, (path) => path === "/admin/statistics" ? { pages: 321, images: 123, views: 999 } : {}, true,
+    { ...user, NIVEL: 5, role: "admin" } as typeof user & { role: string });
+  expect((await request.get("/p/estatisticas/")).status()).toBe(404);
+  await page.goto("/a/");
+  await page.getByRole("link", { name: "Estatísticas", exact: true }).click();
+  await expect(page).toHaveURL(/\/a\/estatisticas$/);
+  await expect(page.getByRole("heading", { name: "Estatísticas" })).toBeVisible();
+  await expect(page.locator(".statistics-list dd")).toHaveText(["321", "123", "999"]);
+});
+
+test("ordinary users cannot load the administration statistics", async ({ page }) => {
+  let requested = false;
+  await mock(page, (path) => {
+    if (path === "/admin/statistics") requested = true;
+    return {};
+  }, true);
+  await page.goto("/a/estatisticas/");
+  await expect(page.getByRole("alert")).toHaveText("Acesso negado.");
+  await expect(page.locator(".statistics-list")).toHaveCount(0);
+  expect(requested).toBe(false);
+});
