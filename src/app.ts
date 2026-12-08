@@ -4,7 +4,7 @@ import App from './App.vue'
 import ArticleView from './components/ArticleView.vue'
 import HomeView from './components/HomeView.vue'
 import type { Snapshot } from './types/page'
-import { encodedRoutes, legacySystemRoutes } from './config/routes'
+import { encodedRoutes, legacySystemRoutes, loginDestination } from './config/routes'
 import publicLists from '../config/public-lists.json'
 import { createSession } from './services/session'
 const AdminView = () => import('./components/AdminView.vue')
@@ -63,6 +63,11 @@ export function createApplication(snapshot: Snapshot, server = false, hydrate = 
       if (to.hash) return { el: to.hash, top: 80 }
       if (to.path !== from.path) return { top: 0 }
     },
+  })
+  router.beforeEach((to, from) => {
+    if (to.meta.action !== 'login' || to.query.redirect !== undefined || !from.matched.length) return
+    const redirect = loginDestination(router, from.fullPath)
+    if (redirect) return { path: to.path, query: { ...to.query, redirect }, hash: to.hash }
   })
   const app = server || hydrate ? createSSRApp(App) : createApp(App)
   app.provide('snapshot', snapshot)
