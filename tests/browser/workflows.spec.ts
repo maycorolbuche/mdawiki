@@ -23,13 +23,14 @@ test("static login has noindex and never embeds a session or private source", as
 });
 async function mock(
   page: Page,
-  handle: (path: string, method: string, data: any) => any,
+  handle: (path: string, method: string, data: any, query: URLSearchParams) => any,
   authenticated = false,
   account = user,
 ) {
   await page.route("http://127.0.0.1:8080/**", async (route) => {
     const request = route.request(),
-      path = new URL(request.url()).pathname.replace("/v1", ""),
+      url = new URL(request.url()),
+      path = url.pathname.replace("/v1", ""),
       method = request.method();
     if (method === "OPTIONS")
       return route.fulfill({
@@ -52,7 +53,7 @@ async function mock(
       });
     if (method !== "GET")
       expect(request.headers()["x-csrf-token"]).toMatch(/^csrf-/);
-    const result = await handle(path, method, request.postDataJSON());
+    const result = await handle(path, method, request.postDataJSON(), url.searchParams);
     return route.fulfill({
       headers,
       status: result?.status || 200,
@@ -990,6 +991,58 @@ test("a página inexistente oferece dois botões de criação e abre o formulár
   await expect(
     page.getByRole("textbox", { name: "Título da página" }),
   ).toHaveValue("Esd");
+});
+
+test("changing a new page title follows its identifier and preserves the draft for a free address", async ({ page }) => {
+  let saves = 0;
+  await mock(page, (path, method, _data, query) => {
+    if (method === "PUT") saves++;
+    if (query.has("title")) {
+      const destinations = new Map([
+        ["PAginà-abdS", null],
+        ["Pagina abdsf Téste", "Pagina-abdsf-Téste"],
+        ["Outro artigo", "Outro-artigo"],
+      ]);
+      return { slug: destinations.get(query.get("title")!) };
+    }
+    if (path === "/pages/Outro-artigo/editor") {
+      return { slug: "Outro-artigo", title: "Outro artigo", source: "Conteúdo existente", base_version: "v1", exists: true };
+    }
+    return { title: "Pagina abds", source: "", base_version: "", exists: false };
+  }, true);
+  await page.goto("/Pagina-abds/editar");
+  const title = page.getByRole("textbox", { name: "Título da página" });
+  const source = page.getByRole("textbox", { name: "Código Markdown" });
+  await title.fill("PAginà-abdS");
+  const checked = page.waitForResponse(response => new URL(response.url()).searchParams.has("title"));
+  await title.press("Tab");
+  await checked;
+  await expect(page).toHaveURL("/Pagina-abds/editar");
+
+  await source.fill("Meu rascunho");
+  await title.fill("Pagina abdsf Téste");
+  await title.press("Tab");
+  await expect(page).toHaveURL("/Pagina-abdsf-T%C3%A9ste/editar");
+  await expect(title).toHaveValue("Pagina abdsf Téste");
+  await expect(source).toHaveText("Meu rascunho");
+
+  await title.fill("Outro artigo");
+  const dismissed = new Promise<void>(resolve => {
+    page.once("dialog", async dialog => {
+      await dialog.dismiss();
+      resolve();
+    });
+  });
+  await title.press("Tab");
+  await dismissed;
+  await expect(source).toHaveText("Meu rascunho");
+  await expect(page).toHaveURL("/Pagina-abdsf-T%C3%A9ste/editar");
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page).toHaveURL("/Outro-artigo/editar");
+  await expect(source).toHaveText("Conteúdo existente");
+  await expect(title).toHaveCount(0);
+  expect(saves).toBe(0);
 });
 
 test("o endereço /i/ mostra upload para imagem que ainda não existe", async ({
