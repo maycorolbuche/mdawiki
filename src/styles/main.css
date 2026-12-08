@@ -567,10 +567,14 @@ summary:focus-visible {
   box-shadow: 0 2px 4px rgb(0 0 0 / 8%);
 }
 
-.article-card h1 {
+.article-card h1,
+.article-card .article-title {
   font-size: 30px;
   font-weight: 300;
   color: #666;
+}
+
+.article-card h1 {
   margin: 20px 0 20px 0;
   padding-bottom: 18px;
   border-bottom: 1px solid #e7e7e7;
@@ -902,7 +906,8 @@ summary:focus-visible {
     padding: 25px 20px;
   }
 
-  .article-card h1 {
+  .article-card h1,
+  .article-card .article-title {
     font-size: 26px;
   }
 }
@@ -952,7 +957,8 @@ summary:focus-visible {
     padding: 25px 15px;
   }
 
-  .article-card h1 {
+  .article-card h1,
+  .article-card .article-title {
     font-size: 24px;
   }
 
