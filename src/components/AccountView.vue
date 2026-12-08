@@ -555,34 +555,36 @@ async function savePhoto(data: string) {
   </div>
   <section v-else class="card article-card" :class="{ 'overflow-hidden': accountHeader }">
     <template v-if="accountHeader">
-      <header class="profile-header d-flex align-items-center gap-4 flex-wrap">
-        <button
-          type="button"
-          class="account-photo-trigger"
-          aria-label="Gerenciar foto do perfil"
-          :disabled="busy"
-          @click="error = ''; photoDialog = true"
-        >
-          <img v-if="avatar" :src="avatar" alt="Sua foto" class="profile-avatar profile-photo"
-            @error="brokenPhoto = avatar || ''" />
-          <span v-else class="profile-avatar d-inline-grid place-avatar" aria-hidden="true">
-            <i class="bi bi-person-fill"></i>
-          </span>
-          <span class="account-photo-icon" aria-hidden="true"><i class="bi bi-camera-fill"></i></span>
-        </button>
-        <div>
-          <h1 class="border-0 p-0 mb-1">{{ accountHeader.NOME }}</h1>
-          <p v-if="accountHeader.APELIDO && accountHeader.APELIDO !== accountHeader.NOME" class="mb-0">
-            {{ accountHeader.APELIDO }}
-          </p>
+      <header class="profile-header account-profile-header">
+        <div class="d-flex align-items-center gap-4 flex-wrap">
+          <button
+            type="button"
+            class="account-photo-trigger"
+            aria-label="Gerenciar foto do perfil"
+            :disabled="busy"
+            @click="error = ''; photoDialog = true"
+          >
+            <img v-if="avatar" :src="avatar" alt="Sua foto" class="profile-avatar profile-photo"
+              @error="brokenPhoto = avatar || ''" />
+            <span v-else class="profile-avatar d-inline-grid place-avatar" aria-hidden="true">
+              <i class="bi bi-person-fill"></i>
+            </span>
+            <span class="account-photo-icon" aria-hidden="true"><i class="bi bi-camera-fill"></i></span>
+          </button>
+          <div>
+            <h1 class="border-0 p-0 mb-1">{{ accountHeader.NOME }}</h1>
+            <p v-if="accountHeader.APELIDO && accountHeader.APELIDO !== accountHeader.NOME" class="mb-0">
+              {{ accountHeader.APELIDO }}
+            </p>
+          </div>
         </div>
+        <nav class="nav nav-tabs account-tabs" aria-label="Configurações da conta">
+          <RouterLink v-for="tab in accountTabs" :key="tab.action" :to="tab.path"
+            class="nav-link" :class="{ active: action === tab.action }">
+            {{ tab.label }}
+          </RouterLink>
+        </nav>
       </header>
-      <nav class="nav nav-tabs account-tabs" aria-label="Configurações da conta">
-        <RouterLink v-for="tab in accountTabs" :key="tab.action" :to="tab.path"
-          class="nav-link" :class="{ active: action === tab.action }">
-          {{ tab.label }}
-        </RouterLink>
-      </nav>
     </template>
     <div class="article-body">
       <h1 v-if="!accountHeader">{{ titles[action] }}</h1>
@@ -798,9 +800,42 @@ async function savePhoto(data: string) {
 </template>
 
 <style scoped>
+.account-profile-header {
+  padding-bottom: 0;
+}
+
 .account-tabs {
-  padding-inline: clamp(0.75rem, 4vw, 3rem);
-  background: #f8f9fa;
+  --bs-nav-tabs-border-width: 0;
+  --bs-nav-tabs-link-active-bg: #fff;
+  --bs-nav-tabs-link-active-color: #253951;
+  gap: 0.25rem;
+  margin-top: clamp(1.25rem, 3vw, 2rem);
+}
+
+.account-tabs .nav-link {
+  padding-inline: clamp(0.375rem, 2vw, 1rem);
+  white-space: nowrap;
+  color: #e6edf5;
+  text-decoration: none;
+}
+
+.account-tabs .nav-link:not(.active):hover {
+  color: #fff;
+  background: rgb(255 255 255 / 15%);
+}
+
+.account-tabs .nav-link.active {
+  color: var(--bs-nav-tabs-link-active-color);
+}
+
+.account-tabs .nav-link:focus-visible {
+  outline-offset: -3px;
+}
+
+.account-profile-header + .article-body {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
 .account-profile-fields {
