@@ -761,7 +761,7 @@ test("unchanged save stays in editor and explains that no revision was created",
   );
 });
 
-test("history identifies a title-only edit and compares the titles in both modes", async ({ page }) => {
+test("history compares a title-only edit in the modal in both modes", async ({ page }) => {
   await mock(page, () => ({
     title: "Título novo",
     base_version: "v3",
@@ -773,9 +773,9 @@ test("history identifies a title-only edit and compares the titles in both modes
     ],
   }), true);
   await page.goto("/Titulo-novo/historico");
-  const rows = page.locator(".article-body tbody tr");
-  await expect(rows.first().getByText("Título alterado", { exact: true })).toBeVisible();
-  await expect(rows.nth(1).getByText("Título alterado", { exact: true })).toHaveCount(0);
+  const table = page.locator(".article-body table");
+  await expect(table.locator("tbody tr")).toHaveCount(3);
+  await expect(table.getByText("Título alterado", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Comparar versões" }).click();
   const titles = page.getByRole("region", { name: "Título alterado" });
   await expect(titles.locator(".removed")).toHaveText("Título anterior");

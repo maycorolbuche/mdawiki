@@ -211,19 +211,16 @@ const draftContentChanged = computed(
     redirectSlug.value !== originalRedirect.value,
 );
 const dirty = computed(() => title.value !== originalTitle.value || draftContentChanged.value);
-const historyRows = computed(() =>
+const historyCategories = computed(() =>
   revisions.value.map((revision, index) => {
     const current: RevisionCategory[] | undefined = revision.categories;
-    const previousRevision = revisions.value[index + 1];
-    const previous: RevisionCategory[] | undefined = previousRevision?.categories;
+    const previous: RevisionCategory[] | undefined =
+      revisions.value[index + 1]?.categories;
     const previousKeys = new Set(previous?.map((category) => category.key));
     const currentKeys = new Set(current?.map((category) => category.key));
 
     return {
       revision,
-      titleChanged: typeof revision.title === "string" && typeof previousRevision?.title === "string"
-        && Number(revision.id) === Number(previousRevision.id) + 1
-        && revision.title !== previousRevision.title,
       current: current?.map((category) => ({
         ...category,
         added: previous !== undefined && !previousKeys.has(category.key),
@@ -704,8 +701,7 @@ async function removeImage() {
                       revision: r,
                       current,
                       removed,
-                      titleChanged,
-                    } in historyRows"
+                    } in historyCategories"
                     :key="r.id"
                   >
                     <td>
@@ -724,10 +720,7 @@ async function removeImage() {
                         :aria-label="`Versão nova ${r.id}`"
                       />
                     </td>
-                    <td>
-                      {{ r.id }}
-                      <span v-if="titleChanged" class="d-block fw-semibold">Título alterado</span>
-                    </td>
+                    <td>{{ r.id }}</td>
                     <td>
                       <span class="history-author">
                         <AuthorAvatar :photo="r.author_photo" />
