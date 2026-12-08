@@ -13,10 +13,19 @@ import { useRoute, useRouter } from "vue-router";
 import type { SessionClient } from "../services/session";
 import { RequestError } from "../services/session";
 import { loginDestination } from "../config/routes";
+import WorkspaceModal from "./WorkspaceModal.vue";
 const AvatarCropModal = defineAsyncComponent(
   () => import("./AvatarCropModal.vue"),
 );
 const cropSource = ref("");
+const photoDialog = ref(false);
+const photoInput = ref<HTMLInputElement>();
+const brokenPhoto = ref("");
+const accountTabs = [
+  { action: "profile", path: "/p/perfil", label: "Perfil" },
+  { action: "email", path: "/p/alterar-email", label: "Alterar e-mail" },
+  { action: "password", path: "/p/alterar-senha", label: "Alterar senha" },
+];
 function closeCrop() {
   if (cropSource.value) URL.revokeObjectURL(cropSource.value);
   cropSource.value = "";
@@ -74,6 +83,13 @@ const personal = [
 const protectedAction = computed(() =>
   ["profile", "password", "email"].includes(action.value),
 );
+const accountHeader = computed(() => protectedAction.value && api.state.confirmed ? api.state.user : null);
+const avatar = computed(() => {
+  const url = accountHeader.value?.photo;
+  return url && url !== brokenPhoto.value ? url : undefined;
+});
+let accountLoad = 0;
+
 async function checkAuthSession() {
   sessionCheckFailed.value = false;
   try {
@@ -100,9 +116,12 @@ async function signOut() {
 }
 
 async function load() {
+  const currentLoad = ++accountLoad;
   const title = titles[action.value];
   if (!title) return;
   closeCrop();
+  photoDialog.value = false;
+  loading.value = false;
   showPassword.value = false;
   authValidation.value = null;
   Object.keys(form).forEach((k) => delete form[k]);
@@ -130,17 +149,23 @@ async function load() {
   loading.value = true;
   try {
     await api.initialize();
+    if (currentLoad !== accountLoad) return;
     if (!api.state.user) {
       loginRequired.value = true;
       return;
     }
-    if (action.value === "profile")
-      Object.assign(form, await api.request("/profile"));
+    if (action.value === "profile") {
+      const profile = await api.request("/profile");
+      if (currentLoad !== accountLoad) return;
+      Object.assign(form, profile);
+      api.state.user.photo = profile.photo ?? undefined;
+    }
   } catch (e) {
+    if (currentLoad !== accountLoad) return;
     error.value = (e as Error).message;
     loginRequired.value = e instanceof RequestError && e.status === 401;
   } finally {
-    loading.value = false;
+    if (currentLoad === accountLoad) loading.value = false;
   }
 }
 onMounted(load);
@@ -186,6 +211,9 @@ function submitAuthForm(event: SubmitEvent) {
 }
 
 async function submit() {
+  if (busy.value) return;
+  const currentLoad = accountLoad;
+  const submittedAction = action.value;
   busy.value = true;
   error.value = "";
   message.value = "";
@@ -216,14 +244,17 @@ async function submit() {
       profile: "/profile",
       password: "/profile/password",
       email: "/profile/email",
-    }[action.value];
+    }[submittedAction];
     if (!endpoint) return;
     const result = await api.request(
       endpoint,
-      action.value === "profile" ? "PUT" : "POST",
+      submittedAction === "profile" ? "PUT" : "POST",
       form,
     );
-    if (action.value === "register") {
+    if (submittedAction === "profile" && api.state.user)
+      Object.assign(api.state.user, result);
+    if (currentLoad !== accountLoad) return;
+    if (submittedAction === "register") {
       await router.replace({
         path: "/p/ativar-conta",
         query: { email: String(form.email).trim() },
@@ -231,8 +262,6 @@ async function submit() {
       return;
     }
     message.value = result.message || "Dados salvos.";
-    if (action.value === "profile" && api.state.user)
-      Object.assign(api.state.user, result);
     if (action.value === "login") {
       await router.replace(
         loginDestination(router, route.query.redirect) ?? "/",
@@ -273,6 +302,7 @@ function photo(event: Event) {
   const file = input.files?.[0];
   input.value = "";
   if (!file) return;
+  photoDialog.value = false;
   error.value = "";
   message.value = "";
   if (file.size > 5000000) {
@@ -294,15 +324,37 @@ function photo(event: Event) {
   closeCrop();
   cropSource.value = URL.createObjectURL(file);
 }
+function updatePhoto(url: string | null) {
+  if (action.value === "profile") form.photo = url;
+  if (api.state.user) api.state.user.photo = url ?? undefined;
+  brokenPhoto.value = "";
+}
+
+async function removePhoto() {
+  if (busy.value || !window.confirm("Remover a foto do perfil?")) return;
+  busy.value = true;
+  error.value = "";
+  message.value = "";
+  try {
+    await api.request("/profile/photo", "POST", { clear: true });
+    updatePhoto(null);
+    photoDialog.value = false;
+    message.value = "Foto removida.";
+  } catch (e) {
+    error.value = (e as Error).message;
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function savePhoto(data: string) {
   const selected = cropSource.value;
   busy.value = true;
   error.value = "";
   try {
     const result = await api.request("/profile/photo", "POST", { data });
+    updatePhoto(result.url);
     if (selected !== cropSource.value) return;
-    form.photo = result.url;
-    if (api.state.user) api.state.user.photo = result.url;
     message.value = "Foto atualizada.";
     closeCrop();
   } catch (e) {
@@ -501,9 +553,42 @@ async function savePhoto(data: string) {
       </section>
     </div>
   </div>
-  <section v-else class="card article-card">
+  <section v-else class="card article-card" :class="{ 'overflow-hidden': accountHeader }">
+    <template v-if="accountHeader">
+      <header class="profile-header account-profile-header">
+        <div class="d-flex align-items-center gap-4 flex-wrap">
+          <button
+            type="button"
+            class="account-photo-trigger"
+            aria-label="Gerenciar foto do perfil"
+            :disabled="busy"
+            @click="error = ''; photoDialog = true"
+          >
+            <img v-if="avatar" :src="avatar" alt="Sua foto" class="profile-avatar profile-photo"
+              @error="brokenPhoto = avatar || ''" />
+            <span v-else class="profile-avatar d-inline-grid place-avatar" aria-hidden="true">
+              <i class="bi bi-person-fill"></i>
+            </span>
+            <span class="account-photo-icon" aria-hidden="true"><i class="bi bi-camera-fill"></i></span>
+          </button>
+          <div>
+            <h1 class="border-0 p-0 mb-1">{{ accountHeader.NOME }}</h1>
+            <p v-if="accountHeader.APELIDO && accountHeader.APELIDO !== accountHeader.NOME" class="mb-0">
+              {{ accountHeader.APELIDO }}
+            </p>
+          </div>
+        </div>
+        <nav class="nav nav-tabs account-tabs" aria-label="Configurações da conta">
+          <RouterLink v-for="tab in accountTabs" :key="tab.action" :to="tab.path"
+            class="nav-link" :class="{ active: action === tab.action }">
+            {{ tab.label }}
+          </RouterLink>
+        </nav>
+      </header>
+    </template>
     <div class="article-body">
-      <h1>{{ titles[action] }}</h1>
+      <h1 v-if="!accountHeader">{{ titles[action] }}</h1>
+      <h2 v-else class="article-title mb-3">{{ titles[action] }}</h2>
       <p v-if="loading" role="status">Carregando…</p>
       <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
       <p v-if="message" class="alert alert-success" role="status">
@@ -536,8 +621,8 @@ async function savePhoto(data: string) {
         </p>
         <p v-else>Sem plano ativo.</p>
       </section>
-      <form v-if="!loading && !loginRequired" @submit.prevent="submit">
-        <fieldset :disabled="busy" class="account-fields">
+      <form v-if="!loading && !loginRequired && (!protectedAction || accountHeader)" @submit.prevent="submit">
+        <fieldset :disabled="busy" class="account-fields" :class="{ 'account-profile-fields': action === 'profile' }">
           <label
             v-if="['reset', 'email'].includes(action)"
             >{{ action === "email" ? "Novo e-mail" : "E-mail"
@@ -611,19 +696,6 @@ async function savePhoto(data: string) {
               autocomplete="one-time-code"
           /></label>
           <template v-if="action === 'profile'">
-            <img
-              v-if="form.photo"
-              :src="form.photo"
-              class="profile-photo"
-              alt="Sua foto"
-            />
-            <label
-              >Foto<input
-                type="file"
-                class="form-control"
-                accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
-                @change="photo"
-            /></label>
             <label v-for="[key, label] in personal" :key="key"
               >{{ label
               }}<input
@@ -651,7 +723,7 @@ async function savePhoto(data: string) {
                 <option>Aventureiros</option>
               </select></label
             >
-            <label
+            <label class="account-profile-wide"
               >Biografia<textarea
                 v-model="form.BIOGRAFIA"
                 class="form-control"
@@ -682,7 +754,7 @@ async function savePhoto(data: string) {
       >
         Reenviar código de ativação
       </button>
-      <nav class="account-navigation">
+      <nav v-if="!accountHeader" class="account-navigation">
         <RouterLink to="/p/login">Login</RouterLink
         ><RouterLink to="/p/cadastro">Criar conta</RouterLink
         ><RouterLink to="/p/esqueci-minha-senha">Esqueci minha senha</RouterLink
@@ -696,6 +768,27 @@ async function savePhoto(data: string) {
       </nav>
     </div>
   </section>
+  <WorkspaceModal v-if="photoDialog && accountHeader" title="Foto do perfil" class="account-photo-dialog"
+    :busy="busy" @close="photoDialog = false">
+    <div class="text-center">
+      <img v-if="avatar" :src="avatar" alt="Sua foto" class="profile-avatar account-photo-preview" />
+      <span v-else class="profile-avatar account-photo-preview d-inline-grid place-avatar" aria-hidden="true">
+        <i class="bi bi-person-fill"></i>
+      </span>
+    </div>
+    <p v-if="error" class="alert alert-danger mt-3 mb-0" role="alert">{{ error }}</p>
+    <input ref="photoInput" type="file" hidden aria-label="Foto"
+      accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" @change="photo" />
+    <template #footer>
+      <button type="button" class="btn btn-primary" :disabled="busy" @click="photoInput?.click()">
+        <i class="bi bi-upload" aria-hidden="true"></i>
+        {{ accountHeader.photo ? "Trocar foto" : "Adicionar foto" }}
+      </button>
+      <button v-if="accountHeader.photo" type="button" class="btn btn-outline-danger" :disabled="busy" @click="removePhoto">
+        <i class="bi bi-trash" aria-hidden="true"></i> Remover foto
+      </button>
+    </template>
+  </WorkspaceModal>
   <AvatarCropModal
     v-if="cropSource"
     :source="cropSource"
@@ -707,6 +800,86 @@ async function savePhoto(data: string) {
 </template>
 
 <style scoped>
+.account-profile-header {
+  padding-bottom: 0;
+}
+
+.account-tabs {
+  --bs-nav-tabs-border-width: 0;
+  --bs-nav-tabs-link-active-bg: #fff;
+  --bs-nav-tabs-link-active-color: #253951;
+  gap: 0.25rem;
+  margin-top: clamp(1.25rem, 3vw, 2rem);
+}
+
+.account-tabs .nav-link {
+  padding-inline: clamp(0.375rem, 2vw, 1rem);
+  white-space: nowrap;
+  color: #e6edf5;
+  text-decoration: none;
+}
+
+.account-tabs .nav-link:not(.active):hover {
+  color: #fff;
+  background: rgb(255 255 255 / 15%);
+}
+
+.account-tabs .nav-link.active {
+  color: var(--bs-nav-tabs-link-active-color);
+}
+
+.account-tabs .nav-link:focus-visible {
+  outline-offset: -3px;
+}
+
+.account-profile-header + .article-body {
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.account-profile-fields {
+  max-width: none;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.account-profile-wide {
+  grid-column: 1 / -1;
+}
+
+.account-photo-trigger {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.account-photo-icon {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #253951;
+  color: #fff;
+}
+
+.account-photo-dialog {
+  width: min(30rem, calc(100vw - 24px));
+}
+
+.account-photo-preview {
+  width: min(14rem, 62vw);
+  height: auto;
+  aspect-ratio: 1;
+}
+
 .login-page {
   --login-ink: #252039;
   --login-accent: #593690;

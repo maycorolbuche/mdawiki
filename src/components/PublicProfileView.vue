@@ -113,7 +113,7 @@ if (!import.meta.env.SSR) {
         </span>
         <div>
           <h1 class="border-0 p-0 mb-1">{{ name }}</h1>
-          <p v-if="profile.display_name && profile.display_name !== name" class="mb-0 opacity-75">{{ profile.display_name }}</p>
+          <p v-if="profile.display_name && profile.display_name !== name" class="mb-0">{{ profile.display_name }}</p>
         </div>
       </header>
       <div v-if="details.length || profile.biography || profile.edited_pages?.length" class="article-body">
@@ -123,11 +123,11 @@ if (!import.meta.env.SSR) {
           </div>
         </dl>
         <section v-if="profile.biography" :class="{ 'mt-4': details.length }">
-          <h2>Biografia</h2>
+          <h2 class="article-title">Biografia</h2>
           <p class="profile-bio mb-0">{{ profile.biography }}</p>
         </section>
         <section v-if="profile.edited_pages?.length" :class="{ 'mt-4': details.length || profile.biography }">
-          <h2>Páginas editadas</h2>
+          <h2 class="article-title">Páginas editadas</h2>
           <ul class="list-group list-group-flush mb-3">
             <li v-for="page in profile.edited_pages" :key="page.slug" class="list-group-item px-0">
               <RouterLink :to="'/' + encodeURIComponent(page.slug) + '/'">{{ page.title }}</RouterLink>
@@ -144,22 +144,6 @@ if (!import.meta.env.SSR) {
 </template>
 
 <style scoped>
-.profile-header {
-  padding: clamp(1.5rem, 5vw, 3rem);
-  color: #fff;
-  background: linear-gradient(120deg, #253951, #365675);
-}
-.profile-header h1 { color: inherit; overflow-wrap: anywhere; }
-.profile-avatar {
-  width: 104px;
-  height: 104px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  object-fit: cover;
-  background: #e6edf5;
-  color: #365675;
-}
-.place-avatar { place-items: center; font-size: 3rem; }
 .profile-details {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
