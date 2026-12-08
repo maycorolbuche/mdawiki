@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { clubTypes } from "../services/club-types";
 import SearchHighlight from './SearchHighlight.vue'
 import ImageGalleryDetails from './ImageGalleryDetails.vue'
 import publicLists from '../../config/public-lists.json'
@@ -112,7 +113,7 @@ async function rebuild(row: any) { busy.value = true; error.value = ''; try { aw
     </template>
     <select v-if="mode === 'catalog'" class="form-select mb-4" :value="type" aria-label="Lista de páginas" @change="changeType"><option v-for="[key, label] in types" :key="key" :value="key">{{ label }}</option></select>
     <template v-if="mode === 'users' && !loginRequired">
-      <form class="user-filters" @submit.prevent="load()"><label v-for="[key, label] in userFields" :key="key">{{ label }}<select v-if="['TIPO_CLUBE','ATIVO','HAS_PHOTO'].includes(key)" v-model="filters[key]" class="form-select"><option value="">Todos</option><template v-if="key === 'TIPO_CLUBE'"><option>Desbravadores</option><option>Aventureiros</option></template><template v-else><option value="S">Sim</option><option value="N">Não</option></template></select><input v-else v-model="filters[key]" class="form-control" maxlength="150"></label><button class="btn btn-primary" :disabled="busy">Filtrar</button><button type="button" class="btn btn-outline-secondary" @click="filters = {}; load()">Limpar</button></form>
+      <form class="user-filters" @submit.prevent="load()"><label v-for="[key, label] in userFields" :key="key">{{ label }}<select v-if="['TIPO_CLUBE','ATIVO','HAS_PHOTO'].includes(key)" v-model="filters[key]" class="form-select"><option value="">Todos</option><template v-if="key === 'TIPO_CLUBE'"><option v-for="[value, name] in clubTypes" :key="value" :value="value">{{ name }}</option></template><template v-else><option value="S">Sim</option><option value="N">Não</option></template></select><input v-else v-model="filters[key]" class="form-control" maxlength="150"></label><button class="btn btn-primary" :disabled="busy">Filtrar</button><button type="button" class="btn btn-outline-secondary" @click="filters = {}; load()">Limpar</button></form>
       <div class="table-responsive"><table class="table"><thead><tr><th>Nome</th><th>E-mail</th><th>Cidade</th><th>Clube</th></tr></thead><tbody><tr v-for="user in rows" :key="user.ID"><td><button class="btn btn-link" @click="details(user)">{{ user.NOME }}</button></td><td>{{ user.EMAIL }}</td><td>{{ user.CIDADE }} / {{ user.ESTADO }}</td><td>{{ user.CLUBE }}</td></tr></tbody></table></div>
     </template>
     <ul v-else-if="mode === 'search'" class="directory-list">

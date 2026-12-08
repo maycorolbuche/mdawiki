@@ -457,9 +457,10 @@ test("profile saves account fields through API and administration denies ordinar
       if (path === "/profile") {
         if (method === "PUT") {
           expect(data.NOME).toBe("Nome novo");
+          expect(data.TIPO_CLUBE).toBe("adventurers");
           changed = true;
         }
-        return { ...user, ENVIA_EMAIL: "S", TIPO_CLUBE: "Desbravadores" };
+        return { ...user, ENVIA_EMAIL: "S", TIPO_CLUBE: "pathfinders" };
       }
       return {
         status: 403,
@@ -473,6 +474,9 @@ test("profile saves account fields through API and administration denies ordinar
   );
   await page.goto("/page%40Perfil/");
   await page.getByLabel("Nome", { exact: true }).fill("Nome novo");
+  const clubType = page.getByLabel("Tipo de clube", { exact: true });
+  await expect(clubType).toHaveValue("pathfinders");
+  await clubType.selectOption("adventurers");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Dados salvos.");
   expect(changed).toBe(true);
@@ -1149,6 +1153,7 @@ test("o histórico abre o perfil público do autor", async ({ page }) => {
           state_code: "SP",
           birth_date: "1990-01-02",
           club: "Clube de teste",
+          club_type: "adventurers",
           photo: "/assets/ico_classe_dbv.svg",
         };
       return {};
@@ -1162,6 +1167,7 @@ test("o histórico abre o perfil público do autor", async ({ page }) => {
     "Autora Wiki",
   );
   await expect(page.getByText("Campinas — SP")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Aventureiros", { exact: true })).toBeVisible();
   await expect(page.getByText("02/01/1990")).toBeVisible();
 });
 
