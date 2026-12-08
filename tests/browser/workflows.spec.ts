@@ -19,6 +19,7 @@ test("static login has noindex and never embeds a session or private source", as
   expect(html).toContain("noindex,follow");
   expect(html).not.toContain("csrf_token");
   expect(html).not.toContain("SENHA");
+  expect(html).not.toContain("login-email");
 });
 async function mock(
   page: Page,
@@ -57,6 +58,26 @@ async function mock(
       status: result?.status || 200,
       json: result?.error ? { error: result.error } : { data: result },
     });
+  });
+}
+
+for (const path of ["/p/login/", "/p/cadastro/", "/p/esqueci-minha-senha/"]) {
+  test(`signed-in users can sign out before opening the form at ${path}`, async ({ page }) => {
+    let signedOut = false;
+    await mock(page, (endpoint, method) => {
+      if (endpoint === "/auth/logout") {
+        expect(method).toBe("POST");
+        signedOut = true;
+        return { user: null, csrf_token: "csrf-guest" };
+      }
+      return {};
+    }, true);
+    await page.goto(path);
+    await expect(page.getByRole("status")).toHaveText("Você já está conectado.");
+    await expect(page.getByLabel("E-mail", { exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Sair da conta" }).click();
+    await expect(page.getByLabel("E-mail", { exact: true })).toBeVisible();
+    expect(signedOut).toBe(true);
   });
 }
 

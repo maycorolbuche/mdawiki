@@ -37,6 +37,7 @@ const plusExpiration = computed(() => {
 });
 const base = import.meta.env.BASE_URL;
 const showPassword = ref(false);
+const sessionCheckFailed = ref(false);
 const authValidation = ref<{ field: string; message: string } | null>(null);
 const action = computed(() => String(route.meta.action));
 const setsPassword = computed(() =>
@@ -73,6 +74,31 @@ const personal = [
 const protectedAction = computed(() =>
   ["profile", "password", "email"].includes(action.value),
 );
+async function checkAuthSession() {
+  sessionCheckFailed.value = false;
+  try {
+    await api.initialize();
+    sessionCheckFailed.value = !api.state.confirmed;
+  } catch {
+    sessionCheckFailed.value = true;
+  }
+}
+
+async function signOut() {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = "";
+  try {
+    await api.logout();
+    message.value = "";
+  } catch (e) {
+    if (api.state.confirmed) error.value = (e as Error).message;
+    else await checkAuthSession();
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function load() {
   const title = titles[action.value];
   if (!title) return;
@@ -99,6 +125,7 @@ async function load() {
   document
     .querySelector('meta[name="robots"]')
     ?.setAttribute("content", "noindex,follow");
+  if (route.meta.authLayout) return checkAuthSession();
   if (!protectedAction.value) return;
   loading.value = true;
   try {
@@ -132,7 +159,7 @@ function clearAuthValidation(event: Event) {
 }
 
 function submitAuthForm(event: SubmitEvent) {
-  if (busy.value) return;
+  if (busy.value || !api.state.confirmed || api.state.user) return;
   const formElement = event.currentTarget as HTMLFormElement;
   const invalid = formElement.querySelector<HTMLInputElement>("input:invalid");
   if (!invalid) {
@@ -307,148 +334,170 @@ async function savePhoto(data: string) {
         <h1 id="login-title" :class="{ 'visually-hidden': action === 'login' }">
           {{ titles[action] }}
         </h1>
-        <p class="login-intro">
-          {{
-            action === "forgot"
-              ? "Informe o e-mail da sua conta para receber as instruções de redefinição."
-              : action === "register"
-                ? "Crie sua conta para colaborar com a wiki."
-                : "Acesse sua conta para colaborar com a wiki."
-          }}
-        </p>
+        <template v-if="!api.state.confirmed">
+          <p v-if="!sessionCheckFailed" class="login-intro" role="status">Verificando sessão…</p>
+          <template v-else>
+            <p class="login-feedback login-feedback--error" role="alert">
+              Não foi possível verificar sua sessão.
+            </p>
+            <button class="btn login-submit" type="button" @click="checkAuthSession">
+              Tentar novamente
+            </button>
+          </template>
+        </template>
+        <template v-else-if="api.state.user">
+          <p class="login-feedback login-feedback--warning" role="status">
+            Você já está conectado.
+          </p>
+          <p v-if="error" class="login-feedback login-feedback--error" role="alert">{{ error }}</p>
+          <button class="btn login-submit w-100" type="button" :disabled="busy" @click="signOut">
+            {{ busy ? "Saindo…" : "Sair da conta" }}
+          </button>
+        </template>
+        <template v-else>
+          <p class="login-intro">
+            {{
+              action === "forgot"
+                ? "Informe o e-mail da sua conta para receber as instruções de redefinição."
+                : action === "register"
+                  ? "Crie sua conta para colaborar com a wiki."
+                  : "Acesse sua conta para colaborar com a wiki."
+            }}
+          </p>
 
-        <p v-if="message" class="login-feedback login-feedback--success" role="status">
-          {{ message }}
-        </p>
-        <p
-          v-if="authValidation"
-          id="auth-validation"
-          class="login-feedback login-feedback--warning"
-          role="alert"
-        >
-          {{ authValidation.message }}
-        </p>
-        <p v-else-if="error" class="login-feedback login-feedback--error" role="alert">
-          {{ error }}
-        </p>
+          <p v-if="message" class="login-feedback login-feedback--success" role="status">
+            {{ message }}
+          </p>
+          <p
+            v-if="authValidation"
+            id="auth-validation"
+            class="login-feedback login-feedback--warning"
+            role="alert"
+          >
+            {{ authValidation.message }}
+          </p>
+          <p v-else-if="error" class="login-feedback login-feedback--error" role="alert">
+            {{ error }}
+          </p>
 
-        <form novalidate @submit.prevent="submitAuthForm">
-          <fieldset :disabled="busy" class="login-fields" @input="clearAuthValidation">
-            <div v-if="action === 'register'">
-              <label for="auth-name" class="form-label">Nome</label>
-              <input
-                id="auth-name"
-                v-model="form.name"
-                name="name"
-                class="form-control"
-                required
-                maxlength="150"
-                autocomplete="name"
-                :aria-invalid="authValidation?.field === 'auth-name' || undefined"
-                :aria-describedby="authValidation?.field === 'auth-name' ? 'auth-validation' : undefined"
-              />
-            </div>
-            <div>
-              <label for="login-email" class="form-label">E-mail</label>
-              <input
-                id="login-email"
-                v-model="form.email"
-                name="email"
-                :aria-invalid="authValidation?.field === 'login-email' || undefined"
-                :aria-describedby="authValidation?.field === 'login-email' ? 'auth-validation' : undefined"
-                type="email"
-                class="form-control"
-                required
-                maxlength="150"
-                :autocomplete="action === 'login' ? 'username' : 'email'"
-              />
-            </div>
-
-            <div v-if="action !== 'forgot'">
-              <label for="login-password" class="form-label">Senha</label>
-              <div class="input-group">
+          <form novalidate @submit.prevent="submitAuthForm">
+            <fieldset :disabled="busy" class="login-fields" @input="clearAuthValidation">
+              <div v-if="action === 'register'">
+                <label for="auth-name" class="form-label">Nome</label>
                 <input
-                  id="login-password"
-                  v-model="form.password"
-                  name="password"
-                  :aria-invalid="authValidation?.field === 'login-password' || undefined"
-                  :aria-describedby="authValidation?.field === 'login-password'
-                    ? 'auth-validation'
-                    : action === 'register' ? 'auth-password-requirements' : undefined"
-                  :type="showPassword ? 'text' : 'password'"
+                  id="auth-name"
+                  v-model="form.name"
+                  name="name"
+                  class="form-control"
+                  required
+                  maxlength="150"
+                  autocomplete="name"
+                  :aria-invalid="authValidation?.field === 'auth-name' || undefined"
+                  :aria-describedby="authValidation?.field === 'auth-name' ? 'auth-validation' : undefined"
+                />
+              </div>
+              <div>
+                <label for="login-email" class="form-label">E-mail</label>
+                <input
+                  id="login-email"
+                  v-model="form.email"
+                  name="email"
+                  :aria-invalid="authValidation?.field === 'login-email' || undefined"
+                  :aria-describedby="authValidation?.field === 'login-email' ? 'auth-validation' : undefined"
+                  type="email"
+                  class="form-control"
+                  required
+                  maxlength="150"
+                  :autocomplete="action === 'login' ? 'username' : 'email'"
+                />
+              </div>
+
+              <div v-if="action !== 'forgot'">
+                <label for="login-password" class="form-label">Senha</label>
+                <div class="input-group">
+                  <input
+                    id="login-password"
+                    v-model="form.password"
+                    name="password"
+                    :aria-invalid="authValidation?.field === 'login-password' || undefined"
+                    :aria-describedby="authValidation?.field === 'login-password'
+                      ? 'auth-validation'
+                      : action === 'register' ? 'auth-password-requirements' : undefined"
+                    :type="showPassword ? 'text' : 'password'"
+                    class="form-control"
+                    required
+                    maxlength="1024"
+                    :autocomplete="action === 'login' ? 'current-password' : 'new-password'"
+                  />
+                  <button
+                    type="button"
+                    class="btn login-password-toggle"
+                    :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+                    @click="showPassword = !showPassword"
+                  >
+                    <i
+                      :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                </div>
+                <p v-if="action === 'register'" id="auth-password-requirements" class="form-text mb-0">
+                  {{ passwordRequirements }}
+                </p>
+              </div>
+
+              <div v-if="action === 'register'">
+                <label for="auth-password-confirmation" class="form-label">Confirme a senha</label>
+                <input
+                  id="auth-password-confirmation"
+                  v-model="form.password_confirmation"
+                  name="password_confirmation"
+                  type="password"
                   class="form-control"
                   required
                   maxlength="1024"
-                  :autocomplete="action === 'login' ? 'current-password' : 'new-password'"
+                  autocomplete="new-password"
+                  :aria-invalid="authValidation?.field === 'auth-password-confirmation' || undefined"
+                  :aria-describedby="authValidation?.field === 'auth-password-confirmation' ? 'auth-validation' : undefined"
                 />
-                <button
-                  type="button"
-                  class="btn login-password-toggle"
-                  :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
-                  @click="showPassword = !showPassword"
-                >
-                  <i
-                    :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"
-                    aria-hidden="true"
-                  ></i>
-                </button>
               </div>
-              <p v-if="action === 'register'" id="auth-password-requirements" class="form-text mb-0">
-                {{ passwordRequirements }}
-              </p>
-            </div>
 
-            <div v-if="action === 'register'">
-              <label for="auth-password-confirmation" class="form-label">Confirme a senha</label>
-              <input
-                id="auth-password-confirmation"
-                v-model="form.password_confirmation"
-                name="password_confirmation"
-                type="password"
-                class="form-control"
-                required
-                maxlength="1024"
-                autocomplete="new-password"
-                :aria-invalid="authValidation?.field === 'auth-password-confirmation' || undefined"
-                :aria-describedby="authValidation?.field === 'auth-password-confirmation' ? 'auth-validation' : undefined"
-              />
-            </div>
+              <div v-if="action === 'login'" class="login-options">
+                <label class="login-remember">
+                  <input
+                    v-model="form.remember"
+                    class="form-check-input"
+                    type="checkbox"
+                  />
+                  Manter conectado por 30 dias
+                </label>
+                <RouterLink to="/p/esqueci-minha-senha"
+                  >Esqueci minha senha</RouterLink
+                >
+              </div>
 
-            <div v-if="action === 'login'" class="login-options">
-              <label class="login-remember">
-                <input
-                  v-model="form.remember"
-                  class="form-check-input"
-                  type="checkbox"
-                />
-                Manter conectado por 30 dias
-              </label>
-              <RouterLink to="/p/esqueci-minha-senha"
-                >Esqueci minha senha</RouterLink
-              >
-            </div>
+              <button class="btn login-submit" type="submit">
+                {{
+                  busy
+                    ? "Aguarde…"
+                    : action === "login"
+                      ? "Entrar"
+                      : action === "forgot"
+                        ? "Enviar instruções"
+                        : titles.register
+                }}
+              </button>
+            </fieldset>
+          </form>
 
-            <button class="btn login-submit" type="submit">
-              {{
-                busy
-                  ? "Aguarde…"
-                  : action === "login"
-                    ? "Entrar"
-                    : action === "forgot"
-                      ? "Enviar instruções"
-                      : titles.register
-              }}
-            </button>
-          </fieldset>
-        </form>
-
-        <p v-if="action === 'login'" class="login-register">
-          Ainda não tem conta?
-          <RouterLink to="/p/cadastro">Criar conta</RouterLink>
-        </p>
-        <p v-else class="login-register">
-          <RouterLink to="/p/login">Voltar ao login</RouterLink>
-        </p>
+          <p v-if="action === 'login'" class="login-register">
+            Ainda não tem conta?
+            <RouterLink to="/p/cadastro">Criar conta</RouterLink>
+          </p>
+          <p v-else class="login-register">
+            <RouterLink to="/p/login">Voltar ao login</RouterLink>
+          </p>
+        </template>
       </section>
     </div>
   </div>
