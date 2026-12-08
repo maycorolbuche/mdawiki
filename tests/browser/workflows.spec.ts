@@ -60,6 +60,47 @@ async function mock(
   });
 }
 
+test("login shows field validation above the form before submitting credentials", async ({ page }) => {
+  let attempts = 0;
+  await mock(page, (path) => {
+    if (path === "/auth/login") {
+      attempts++;
+      return {
+        status: 401,
+        error: { code: "invalid_credentials", message: "E-mail ou senha inválidos." },
+      };
+    }
+    return {};
+  });
+  await page.goto("/p/login/");
+  await expect(page).toHaveTitle("Login — MDAWiki");
+  const email = page.getByLabel("E-mail", { exact: true });
+  const password = page.getByLabel("Senha", { exact: true });
+  const submit = page.getByRole("button", { name: "Entrar", exact: true });
+  const alert = page.getByRole("alert");
+
+  await submit.click();
+  await expect(alert).toHaveText("Informe o e-mail.");
+  await expect(email).toBeFocused();
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+
+  await email.fill("email-invalido");
+  await email.press("Enter");
+  await expect(alert).toHaveText("Informe um e-mail válido.");
+
+  await email.fill(user.EMAIL);
+  await expect(alert).toHaveCount(0);
+  await submit.click();
+  await expect(alert).toHaveText("Informe a senha.");
+  await expect(password).toBeFocused();
+  expect(attempts).toBe(0);
+
+  await password.fill("senha-incorreta");
+  await submit.click();
+  await expect(alert).toHaveText("E-mail ou senha inválidos.");
+  expect(attempts).toBe(1);
+});
+
 test("registration opens activation with the signup email and an empty code", async ({
   page,
 }) => {

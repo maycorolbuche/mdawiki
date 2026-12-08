@@ -37,6 +37,7 @@ const plusExpiration = computed(() => {
 });
 const base = import.meta.env.BASE_URL;
 const showPassword = ref(false);
+const loginValidation = ref<{ field: string; message: string } | null>(null);
 const action = computed(() => String(route.meta.action));
 const setsPassword = computed(() =>
   ["register", "reset", "password"].includes(action.value),
@@ -44,6 +45,7 @@ const setsPassword = computed(() =>
 const passwordRequirements =
   "Use pelo menos 6 caracteres, com uma letra maiúscula, um número e um símbolo.";
 const titles: Record<string, string> = {
+  login: "Login",
   register: "Criar conta",
   forgot: "Recuperar senha",
   reset: "Redefinir senha",
@@ -72,8 +74,11 @@ const protectedAction = computed(() =>
   ["profile", "password", "email"].includes(action.value),
 );
 async function load() {
+  const title = titles[action.value];
+  if (!title) return;
   closeCrop();
   showPassword.value = false;
+  loginValidation.value = null;
   Object.keys(form).forEach((k) => delete form[k]);
   error.value = "";
   message.value = "";
@@ -90,7 +95,7 @@ async function load() {
     const { accountActivated, ...state } = window.history.state;
     window.history.replaceState(state, "");
   }
-  document.title = `${titles[action.value]} — MDAWiki`;
+  document.title = `${title} — MDAWiki`;
   document
     .querySelector('meta[name="robots"]')
     ?.setAttribute("content", "noindex,follow");
@@ -120,6 +125,33 @@ watch(
   },
   { flush: "post" },
 );
+function clearLoginValidation(event: Event) {
+  if ((event.target as HTMLInputElement).id === loginValidation.value?.field) {
+    loginValidation.value = null;
+  }
+}
+
+function submitLogin(event: SubmitEvent) {
+  if (busy.value) return;
+  const formElement = event.currentTarget as HTMLFormElement;
+  const invalid = formElement.querySelector<HTMLInputElement>("input:invalid");
+  if (!invalid) {
+    loginValidation.value = null;
+    return submit();
+  }
+
+  error.value = "";
+  loginValidation.value = {
+    field: invalid.id,
+    message: invalid.id === "login-password"
+      ? "Informe a senha."
+      : invalid.validity.valueMissing
+        ? "Informe o e-mail."
+        : "Informe um e-mail válido.",
+  };
+  invalid.focus();
+}
+
 async function submit() {
   busy.value = true;
   error.value = "";
@@ -266,14 +298,25 @@ async function savePhoto(data: string) {
           Voltar ao início
         </RouterLink>
 
+        <h1 id="login-title" class="visually-hidden">{{ titles.login }}</h1>
         <p class="login-intro">Acesse sua conta para colaborar com a wiki.</p>
 
-        <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
-        <p v-if="message" class="alert alert-success" role="status">
+        <p v-if="message" class="login-feedback login-feedback--success" role="status">
           {{ message }}
         </p>
+        <p
+          v-if="loginValidation"
+          id="login-validation"
+          class="login-feedback login-feedback--warning"
+          role="alert"
+        >
+          {{ loginValidation.message }}
+        </p>
+        <p v-else-if="error" class="login-feedback login-feedback--error" role="alert">
+          {{ error }}
+        </p>
 
-        <form @submit.prevent="submit">
+        <form novalidate @submit.prevent="submitLogin">
           <fieldset :disabled="busy" class="login-fields">
             <div>
               <label for="login-email" class="form-label">E-mail</label>
@@ -281,6 +324,9 @@ async function savePhoto(data: string) {
                 id="login-email"
                 v-model="form.email"
                 name="email"
+                :aria-invalid="loginValidation?.field === 'login-email' || undefined"
+                :aria-describedby="loginValidation?.field === 'login-email' ? 'login-validation' : undefined"
+                @input="clearLoginValidation"
                 type="email"
                 class="form-control"
                 required
@@ -296,6 +342,9 @@ async function savePhoto(data: string) {
                   id="login-password"
                   v-model="form.password"
                   name="password"
+                  :aria-invalid="loginValidation?.field === 'login-password' || undefined"
+                  :aria-describedby="loginValidation?.field === 'login-password' ? 'login-validation' : undefined"
+                  @input="clearLoginValidation"
                   :type="showPassword ? 'text' : 'password'"
                   class="form-control"
                   required
@@ -643,18 +692,34 @@ async function savePhoto(data: string) {
   text-underline-offset: 0.2em;
 }
 
-.login-panel h1 {
-  margin-bottom: 0.65rem;
-  color: inherit;
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  font-weight: 750;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-}
-
 .login-intro {
   margin-bottom: 1.75rem;
   color: #625b70;
+}
+
+.login-feedback {
+  padding: 0.85rem 1rem;
+  border-inline-end: 0.25rem solid var(--login-feedback-border);
+  background: var(--login-feedback-bg);
+  color: var(--login-feedback-text);
+}
+
+.login-feedback--warning {
+  --login-feedback-bg: #faf6e3;
+  --login-feedback-text: #6b511e;
+  --login-feedback-border: #efb43f;
+}
+
+.login-feedback--error {
+  --login-feedback-bg: #fcebed;
+  --login-feedback-text: #842431;
+  --login-feedback-border: #d65566;
+}
+
+.login-feedback--success {
+  --login-feedback-bg: #eaf6ed;
+  --login-feedback-text: #23533a;
+  --login-feedback-border: #459a65;
 }
 
 .login-fields {
