@@ -27,15 +27,26 @@ const route = useRoute(),
   api = inject<SessionClient>("session")!;
 const plusExpiration = computed(() => {
   const expires = api.state.plus?.expires_at;
-  return expires ? new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo",
-  }).format(new Date(expires)) : "";
+  return expires
+    ? new Intl.DateTimeFormat("pt-BR", {
+        dateStyle: "short",
+        timeStyle: "short",
+        timeZone: "America/Sao_Paulo",
+      }).format(new Date(expires))
+    : "";
 });
+const base = import.meta.env.BASE_URL;
+const showPassword = ref(false);
+const sessionCheckFailed = ref(false);
+const authValidation = ref<{ field: string; message: string } | null>(null);
 const action = computed(() => String(route.meta.action));
-const setsPassword = computed(() => ["register", "reset", "password"].includes(action.value));
-const passwordRequirements = "Use pelo menos 6 caracteres, com uma letra maiúscula, um número e um símbolo.";
+const setsPassword = computed(() =>
+  ["register", "reset", "password"].includes(action.value),
+);
+const passwordRequirements =
+  "Use pelo menos 6 caracteres, com uma letra maiúscula, um número e um símbolo.";
 const titles: Record<string, string> = {
-  login: "Entrar na MDAWiki",
+  login: "Login",
   register: "Criar conta",
   forgot: "Recuperar senha",
   reset: "Redefinir senha",
@@ -63,8 +74,37 @@ const personal = [
 const protectedAction = computed(() =>
   ["profile", "password", "email"].includes(action.value),
 );
+async function checkAuthSession() {
+  sessionCheckFailed.value = false;
+  try {
+    await api.initialize();
+    sessionCheckFailed.value = !api.state.confirmed;
+  } catch {
+    sessionCheckFailed.value = true;
+  }
+}
+
+async function signOut() {
+  if (busy.value) return;
+  busy.value = true;
+  error.value = "";
+  try {
+    await api.logout();
+    message.value = "";
+  } catch (e) {
+    if (api.state.confirmed) error.value = (e as Error).message;
+    else await checkAuthSession();
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function load() {
+  const title = titles[action.value];
+  if (!title) return;
   closeCrop();
+  showPassword.value = false;
+  authValidation.value = null;
   Object.keys(form).forEach((k) => delete form[k]);
   error.value = "";
   message.value = "";
@@ -81,10 +121,11 @@ async function load() {
     const { accountActivated, ...state } = window.history.state;
     window.history.replaceState(state, "");
   }
-  document.title = `${titles[action.value]} — MDAWiki`;
+  document.title = `${title} — MDAWiki`;
   document
     .querySelector('meta[name="robots"]')
     ?.setAttribute("content", "noindex,follow");
+  if (route.meta.authLayout) return checkAuthSession();
   if (!protectedAction.value) return;
   loading.value = true;
   try {
@@ -111,6 +152,39 @@ watch(
   },
   { flush: "post" },
 );
+function clearAuthValidation(event: Event) {
+  if ((event.target as HTMLInputElement).id === authValidation.value?.field) {
+    authValidation.value = null;
+  }
+}
+
+function submitAuthForm(event: SubmitEvent) {
+  if (busy.value || !api.state.confirmed || api.state.user) return;
+  const formElement = event.currentTarget as HTMLFormElement;
+  const invalid = formElement.querySelector<HTMLInputElement>("input:invalid");
+  if (!invalid) {
+    authValidation.value = null;
+    return submit();
+  }
+
+  error.value = "";
+  const requiredMessages: Record<string, string> = {
+    name: "Informe o nome.",
+    email: "Informe o e-mail.",
+    password: "Informe a senha.",
+    password_confirmation: "Confirme a senha.",
+  };
+  authValidation.value = {
+    field: invalid.id,
+    message: invalid.validity.valueMissing
+      ? requiredMessages[invalid.name]
+      : invalid.validity.typeMismatch
+        ? "Informe um e-mail válido."
+        : passwordRequirements,
+  };
+  invalid.focus();
+}
+
 async function submit() {
   busy.value = true;
   error.value = "";
@@ -118,8 +192,13 @@ async function submit() {
   try {
     if (setsPassword.value) {
       const password = form.password;
-      if ([...password].length < 6 || new TextEncoder().encode(password).length > 1024
-        || !/\p{Lu}/u.test(password) || !/\p{Nd}/u.test(password) || !/[\p{P}\p{S}]/u.test(password)) {
+      if (
+        [...password].length < 6 ||
+        new TextEncoder().encode(password).length > 1024 ||
+        !/\p{Lu}/u.test(password) ||
+        !/\p{Nd}/u.test(password) ||
+        !/[\p{P}\p{S}]/u.test(password)
+      ) {
         error.value = passwordRequirements;
         return;
       }
@@ -155,7 +234,9 @@ async function submit() {
     if (action.value === "profile" && api.state.user)
       Object.assign(api.state.user, result);
     if (action.value === "login") {
-      await router.replace(loginDestination(router, route.query.redirect) ?? "/");
+      await router.replace(
+        loginDestination(router, route.query.redirect) ?? "/",
+      );
     }
     if (action.value === "activate") {
       await router.replace({
@@ -232,7 +313,195 @@ async function savePhoto(data: string) {
 }
 </script>
 <template>
-  <section class="card article-card">
+  <div v-if="route.meta.authLayout" class="login-page">
+    <div class="login-layout">
+      <aside class="login-brand">
+        <img
+          :src="`${base}assets/logo_mdawiki_initials.svg`"
+          alt="MDAWiki"
+          class="login-logo"
+        />
+        <p>A enciclopédia dos Desbravadores e Aventureiros</p>
+        <i class="bi bi-compass login-compass" aria-hidden="true"></i>
+      </aside>
+
+      <section class="login-panel" aria-labelledby="login-title">
+        <RouterLink class="login-back" to="/">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+          Voltar ao início
+        </RouterLink>
+
+        <h1 id="login-title" :class="{ 'visually-hidden': action === 'login' }">
+          {{ titles[action] }}
+        </h1>
+        <template v-if="!api.state.confirmed">
+          <p v-if="!sessionCheckFailed" class="login-intro" role="status">Verificando sessão…</p>
+          <template v-else>
+            <p class="login-feedback login-feedback--error" role="alert">
+              Não foi possível verificar sua sessão.
+            </p>
+            <button class="btn login-submit" type="button" @click="checkAuthSession">
+              Tentar novamente
+            </button>
+          </template>
+        </template>
+        <template v-else-if="api.state.user">
+          <p class="login-feedback login-feedback--warning" role="status">
+            Você já está conectado.
+          </p>
+          <p v-if="error" class="login-feedback login-feedback--error" role="alert">{{ error }}</p>
+          <button class="btn login-submit w-100" type="button" :disabled="busy" @click="signOut">
+            {{ busy ? "Saindo…" : "Sair da conta" }}
+          </button>
+        </template>
+        <template v-else>
+          <p class="login-intro">
+            {{
+              action === "forgot"
+                ? "Informe o e-mail da sua conta para receber as instruções de redefinição."
+                : action === "register"
+                  ? "Crie sua conta para colaborar com a wiki."
+                  : "Acesse sua conta para colaborar com a wiki."
+            }}
+          </p>
+
+          <p v-if="message" class="login-feedback login-feedback--success" role="status">
+            {{ message }}
+          </p>
+          <p
+            v-if="authValidation"
+            id="auth-validation"
+            class="login-feedback login-feedback--warning"
+            role="alert"
+          >
+            {{ authValidation.message }}
+          </p>
+          <p v-else-if="error" class="login-feedback login-feedback--error" role="alert">
+            {{ error }}
+          </p>
+
+          <form novalidate @submit.prevent="submitAuthForm">
+            <fieldset :disabled="busy" class="login-fields" @input="clearAuthValidation">
+              <div v-if="action === 'register'">
+                <label for="auth-name" class="form-label">Nome</label>
+                <input
+                  id="auth-name"
+                  v-model="form.name"
+                  name="name"
+                  class="form-control"
+                  required
+                  maxlength="150"
+                  autocomplete="name"
+                  :aria-invalid="authValidation?.field === 'auth-name' || undefined"
+                  :aria-describedby="authValidation?.field === 'auth-name' ? 'auth-validation' : undefined"
+                />
+              </div>
+              <div>
+                <label for="login-email" class="form-label">E-mail</label>
+                <input
+                  id="login-email"
+                  v-model="form.email"
+                  name="email"
+                  :aria-invalid="authValidation?.field === 'login-email' || undefined"
+                  :aria-describedby="authValidation?.field === 'login-email' ? 'auth-validation' : undefined"
+                  type="email"
+                  class="form-control"
+                  required
+                  maxlength="150"
+                  :autocomplete="action === 'login' ? 'username' : 'email'"
+                />
+              </div>
+
+              <div v-if="action !== 'forgot'">
+                <label for="login-password" class="form-label">Senha</label>
+                <div class="input-group">
+                  <input
+                    id="login-password"
+                    v-model="form.password"
+                    name="password"
+                    :aria-invalid="authValidation?.field === 'login-password' || undefined"
+                    :aria-describedby="authValidation?.field === 'login-password'
+                      ? 'auth-validation'
+                      : action === 'register' ? 'auth-password-requirements' : undefined"
+                    :type="showPassword ? 'text' : 'password'"
+                    class="form-control"
+                    required
+                    maxlength="1024"
+                    :autocomplete="action === 'login' ? 'current-password' : 'new-password'"
+                  />
+                  <button
+                    type="button"
+                    class="btn login-password-toggle"
+                    :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+                    @click="showPassword = !showPassword"
+                  >
+                    <i
+                      :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+                </div>
+                <p v-if="action === 'register'" id="auth-password-requirements" class="form-text mb-0">
+                  {{ passwordRequirements }}
+                </p>
+              </div>
+
+              <div v-if="action === 'register'">
+                <label for="auth-password-confirmation" class="form-label">Confirme a senha</label>
+                <input
+                  id="auth-password-confirmation"
+                  v-model="form.password_confirmation"
+                  name="password_confirmation"
+                  type="password"
+                  class="form-control"
+                  required
+                  maxlength="1024"
+                  autocomplete="new-password"
+                  :aria-invalid="authValidation?.field === 'auth-password-confirmation' || undefined"
+                  :aria-describedby="authValidation?.field === 'auth-password-confirmation' ? 'auth-validation' : undefined"
+                />
+              </div>
+
+              <div v-if="action === 'login'" class="login-options">
+                <label class="login-remember">
+                  <input
+                    v-model="form.remember"
+                    class="form-check-input"
+                    type="checkbox"
+                  />
+                  Manter conectado por 30 dias
+                </label>
+                <RouterLink to="/p/esqueci-minha-senha"
+                  >Esqueci minha senha</RouterLink
+                >
+              </div>
+
+              <button class="btn login-submit" type="submit">
+                {{
+                  busy
+                    ? "Aguarde…"
+                    : action === "login"
+                      ? "Entrar"
+                      : action === "forgot"
+                        ? "Enviar instruções"
+                        : titles.register
+                }}
+              </button>
+            </fieldset>
+          </form>
+
+          <p v-if="action === 'login'" class="login-register">
+            Ainda não tem conta?
+            <RouterLink to="/p/cadastro">Criar conta</RouterLink>
+          </p>
+          <p v-else class="login-register">
+            <RouterLink to="/p/login">Voltar ao login</RouterLink>
+          </p>
+        </template>
+      </section>
+    </div>
+  </div>
+  <section v-else class="card article-card">
     <div class="article-body">
       <h1>{{ titles[action] }}</h1>
       <p v-if="loading" role="status">Carregando…</p>
@@ -251,26 +520,26 @@ async function savePhoto(data: string) {
         Confira seu e-mail e informe o código de 6 dígitos. Você também pode
         abrir esta tela pelo link enviado.
       </p>
-      <section v-if="action === 'profile' && !loading && api.state.user && api.state.confirmed"
-        class="mb-3" aria-labelledby="profile-plus">
+      <section
+        v-if="
+          action === 'profile' &&
+          !loading &&
+          api.state.user &&
+          api.state.confirmed
+        "
+        class="mb-3"
+        aria-labelledby="profile-plus"
+      >
         <h2 id="profile-plus" class="h5">MDAWiki Plus</h2>
-        <p v-if="api.state.plus?.active">Ativo até {{ plusExpiration }} (horário de Brasília).</p>
+        <p v-if="api.state.plus?.active">
+          Ativo até {{ plusExpiration }} (horário de Brasília).
+        </p>
         <p v-else>Sem plano ativo.</p>
       </section>
       <form v-if="!loading && !loginRequired" @submit.prevent="submit">
         <fieldset :disabled="busy" class="account-fields">
-          <label v-if="['register'].includes(action)"
-            >Nome<input
-              v-model="form.name"
-              class="form-control"
-              required
-              maxlength="150"
-              autocomplete="name"
-          /></label>
           <label
-            v-if="
-              ['login', 'register', 'forgot', 'reset', 'email'].includes(action)
-            "
+            v-if="['reset', 'email'].includes(action)"
             >{{ action === "email" ? "Novo e-mail" : "E-mail"
             }}<input
               v-model="form.email"
@@ -288,22 +557,22 @@ async function savePhoto(data: string) {
               required
               autocomplete="current-password"
           /></label>
-          <label
-            v-if="action === 'login' || setsPassword"
-            >{{ ["login", "register"].includes(action) ? "Senha" : "Nova senha"
-            }}<input
+          <label v-if="setsPassword"
+            >Nova senha<input
               v-model="form.password"
               type="password"
               class="form-control"
               required
-              :minlength="setsPassword ? 6 : undefined"
-              :aria-describedby="setsPassword ? 'password-requirements' : undefined"
+              minlength="6"
+              aria-describedby="password-requirements"
               maxlength="1024"
-              :autocomplete="
-                action === 'login' ? 'current-password' : 'new-password'
-              "
+              autocomplete="new-password"
           /></label>
-          <p v-if="setsPassword" id="password-requirements" class="form-text mb-0">
+          <p
+            v-if="setsPassword"
+            id="password-requirements"
+            class="form-text mb-0"
+          >
             {{ passwordRequirements }}
           </p>
           <label v-if="setsPassword"
@@ -395,23 +664,13 @@ async function savePhoto(data: string) {
             {{
               busy
                 ? "Aguarde…"
-                : action === "login"
-                  ? "Entrar"
-                  : action === "register"
-                    ? "Criar conta"
-                    : action === "forgot"
-                      ? "Enviar instruções"
-                      : action === "activate"
-                        ? "Ativar conta"
-                        : action === "email" && !form.code
-                          ? "Enviar código"
-                          : "Salvar"
+                : action === "activate"
+                  ? "Ativar conta"
+                  : action === "email" && !form.code
+                    ? "Enviar código"
+                    : "Salvar"
             }}
           </button>
-          <label v-if="action === 'login'" class="d-flex flex-row gap-2"
-            ><input v-model="form.remember" type="checkbox" />Manter conectado
-            por 30 dias</label
-          >
         </fieldset>
       </form>
       <button
@@ -446,3 +705,219 @@ async function savePhoto(data: string) {
     @confirm="savePhoto"
   />
 </template>
+
+<style scoped>
+.login-page {
+  --login-ink: #252039;
+  --login-accent: #593690;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 3.5rem);
+  background:
+    radial-gradient(ellipse at 12% 0%, #241538, transparent 55%), #241538;
+  color: var(--login-ink);
+  font-size: 1rem;
+}
+
+.login-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+  width: min(100%, 64rem);
+  overflow: hidden;
+  border: 1px solid #e7e1ee;
+  border-radius: 1.5rem;
+  background: #fff;
+  box-shadow: 0 1.5rem 4rem #2c184619;
+}
+
+.login-brand {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.5rem;
+  overflow: hidden;
+  padding: clamp(2rem, 5vw, 3.75rem);
+  background:
+    radial-gradient(ellipse at 100% 100%, #604184, transparent 72%), #241538;
+  color: #fff;
+}
+
+.login-logo {
+  display: block;
+  width: min(9rem, 100%);
+  padding: 0.65rem 0.85rem;
+}
+
+.login-brand p {
+  max-width: 16ch;
+  margin: 0;
+  font-size: clamp(1.5rem, 3.2vw, 2.75rem);
+  font-weight: 750;
+  line-height: 1.17;
+  letter-spacing: -0.035em;
+}
+
+.login-compass {
+  position: absolute;
+  z-index: -1;
+  right: -2.25rem;
+  bottom: -5rem;
+  color: #fff;
+  opacity: 0.13;
+  font-size: clamp(11rem, 23vw, 19rem);
+  transform: rotate(-16deg);
+}
+
+.login-panel {
+  padding: clamp(1.5rem, 5vw, 3.75rem);
+}
+
+.login-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+
+.login-page a {
+  color: var(--login-accent);
+  font-weight: 650;
+  text-underline-offset: 0.2em;
+}
+
+.login-panel h1 {
+  margin-bottom: 0.65rem;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.login-intro {
+  margin-bottom: 1.75rem;
+  color: #625b70;
+}
+
+.login-feedback {
+  padding: 0.85rem 1rem;
+  border-inline-start: 0.25rem solid var(--login-feedback-border);
+  background: var(--login-feedback-bg);
+  color: var(--login-feedback-text);
+}
+
+.login-feedback--warning {
+  --login-feedback-bg: #faf6e3;
+  --login-feedback-text: #6b511e;
+  --login-feedback-border: #efb43f;
+}
+
+.login-feedback--error {
+  --login-feedback-bg: #fcebed;
+  --login-feedback-text: #842431;
+  --login-feedback-border: #d65566;
+}
+
+.login-feedback--success {
+  --login-feedback-bg: #eaf6ed;
+  --login-feedback-text: #23533a;
+  --login-feedback-border: #459a65;
+}
+
+.login-fields {
+  display: grid;
+  gap: 1.2rem;
+  min-width: 0;
+}
+
+.login-fields .form-label {
+  font-weight: 650;
+}
+
+.login-fields .form-control,
+.login-password-toggle {
+  min-height: 3rem;
+  border-color: #c6bdcf;
+}
+
+.login-password-toggle {
+  --bs-btn-color: #514665;
+  --bs-btn-bg: #f8f5fb;
+  --bs-btn-border-color: #c6bdcf;
+  --bs-btn-hover-color: #33224c;
+  --bs-btn-hover-bg: #ede5f5;
+  --bs-btn-hover-border-color: #a69ab3;
+  min-width: 3rem;
+}
+
+.login-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.login-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.login-remember input {
+  flex: none;
+  margin-top: 0;
+}
+
+.login-submit {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #593690;
+  --bs-btn-border-color: #593690;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #472674;
+  --bs-btn-hover-border-color: #472674;
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #3b205f;
+  --bs-btn-active-border-color: #3b205f;
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #593690;
+  --bs-btn-disabled-border-color: #593690;
+  min-height: 3rem;
+  font-weight: 700;
+}
+
+.login-page :is(a, button, input):focus-visible {
+  outline: 2px solid #593690;
+  outline-offset: 2px;
+}
+
+.login-register {
+  margin: 1.65rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid #e7e1ee;
+  color: #625b70;
+}
+
+@media (max-width: 720px) {
+  .login-layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 32rem;
+  }
+
+  .login-brand {
+    gap: 1rem;
+    padding: 1.5rem;
+  }
+
+  .login-brand p {
+    max-width: 24ch;
+  }
+
+  .login-compass {
+    bottom: -4rem;
+  }
+}
+</style>
