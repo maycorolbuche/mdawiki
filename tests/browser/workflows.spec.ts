@@ -101,6 +101,28 @@ test("login shows field validation above the form before submitting credentials"
   expect(attempts).toBe(1);
 });
 
+test("password recovery uses the login layout and confirms the request", async ({ page }) => {
+  await mock(page, (path, method, data) => {
+    if (path === "/auth/forgot") {
+      expect(method).toBe("POST");
+      expect(data.email).toBe(user.EMAIL);
+      return { message: "Confira seu e-mail." };
+    }
+    return {};
+  });
+  await page.goto("/p/login/");
+  await page.getByRole("link", { name: "Esqueci minha senha" }).click();
+  await expect(page.getByRole("heading", { name: "Recuperar senha" })).toBeVisible();
+  const submit = page.getByRole("button", { name: "Enviar instruções" });
+  await submit.click();
+  await expect(page.getByRole("alert")).toHaveText("Informe o e-mail.");
+  await page.getByLabel("E-mail", { exact: true }).fill(user.EMAIL);
+  await submit.click();
+  await expect(page.getByRole("status")).toHaveText("Confira seu e-mail.");
+  await page.getByRole("link", { name: "Voltar ao login" }).click();
+  await expect(page).toHaveTitle("Login — MDAWiki");
+});
+
 test("registration opens activation with the signup email and an empty code", async ({
   page,
 }) => {
@@ -115,6 +137,8 @@ test("registration opens activation with the signup email and an empty code", as
     return {};
   });
   await page.goto("/p/cadastro/");
+  await expect(page.getByRole("heading", { name: "Criar conta" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Voltar ao login" })).toBeVisible();
   await page.getByLabel("Nome", { exact: true }).fill("Pessoa Teste");
   await page.getByLabel("E-mail", { exact: true }).fill(email);
   await page.getByLabel("Senha", { exact: true }).fill("abc123");

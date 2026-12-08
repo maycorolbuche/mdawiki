@@ -37,7 +37,7 @@ const plusExpiration = computed(() => {
 });
 const base = import.meta.env.BASE_URL;
 const showPassword = ref(false);
-const loginValidation = ref<{ field: string; message: string } | null>(null);
+const authValidation = ref<{ field: string; message: string } | null>(null);
 const action = computed(() => String(route.meta.action));
 const setsPassword = computed(() =>
   ["register", "reset", "password"].includes(action.value),
@@ -78,7 +78,7 @@ async function load() {
   if (!title) return;
   closeCrop();
   showPassword.value = false;
-  loginValidation.value = null;
+  authValidation.value = null;
   Object.keys(form).forEach((k) => delete form[k]);
   error.value = "";
   message.value = "";
@@ -125,29 +125,35 @@ watch(
   },
   { flush: "post" },
 );
-function clearLoginValidation(event: Event) {
-  if ((event.target as HTMLInputElement).id === loginValidation.value?.field) {
-    loginValidation.value = null;
+function clearAuthValidation(event: Event) {
+  if ((event.target as HTMLInputElement).id === authValidation.value?.field) {
+    authValidation.value = null;
   }
 }
 
-function submitLogin(event: SubmitEvent) {
+function submitAuthForm(event: SubmitEvent) {
   if (busy.value) return;
   const formElement = event.currentTarget as HTMLFormElement;
   const invalid = formElement.querySelector<HTMLInputElement>("input:invalid");
   if (!invalid) {
-    loginValidation.value = null;
+    authValidation.value = null;
     return submit();
   }
 
   error.value = "";
-  loginValidation.value = {
+  const requiredMessages: Record<string, string> = {
+    name: "Informe o nome.",
+    email: "Informe o e-mail.",
+    password: "Informe a senha.",
+    password_confirmation: "Confirme a senha.",
+  };
+  authValidation.value = {
     field: invalid.id,
-    message: invalid.id === "login-password"
-      ? "Informe a senha."
-      : invalid.validity.valueMissing
-        ? "Informe o e-mail."
-        : "Informe um e-mail válido.",
+    message: invalid.validity.valueMissing
+      ? requiredMessages[invalid.name]
+      : invalid.validity.typeMismatch
+        ? "Informe um e-mail válido."
+        : passwordRequirements,
   };
   invalid.focus();
 }
@@ -280,7 +286,7 @@ async function savePhoto(data: string) {
 }
 </script>
 <template>
-  <div v-if="action === 'login'" class="login-page">
+  <div v-if="route.meta.authLayout" class="login-page">
     <div class="login-layout">
       <aside class="login-brand">
         <img
@@ -298,58 +304,82 @@ async function savePhoto(data: string) {
           Voltar ao início
         </RouterLink>
 
-        <h1 id="login-title" class="visually-hidden">{{ titles.login }}</h1>
-        <p class="login-intro">Acesse sua conta para colaborar com a wiki.</p>
+        <h1 id="login-title" :class="{ 'visually-hidden': action === 'login' }">
+          {{ titles[action] }}
+        </h1>
+        <p class="login-intro">
+          {{
+            action === "forgot"
+              ? "Informe o e-mail da sua conta para receber as instruções de redefinição."
+              : action === "register"
+                ? "Crie sua conta para colaborar com a wiki."
+                : "Acesse sua conta para colaborar com a wiki."
+          }}
+        </p>
 
         <p v-if="message" class="login-feedback login-feedback--success" role="status">
           {{ message }}
         </p>
         <p
-          v-if="loginValidation"
-          id="login-validation"
+          v-if="authValidation"
+          id="auth-validation"
           class="login-feedback login-feedback--warning"
           role="alert"
         >
-          {{ loginValidation.message }}
+          {{ authValidation.message }}
         </p>
         <p v-else-if="error" class="login-feedback login-feedback--error" role="alert">
           {{ error }}
         </p>
 
-        <form novalidate @submit.prevent="submitLogin">
-          <fieldset :disabled="busy" class="login-fields">
+        <form novalidate @submit.prevent="submitAuthForm">
+          <fieldset :disabled="busy" class="login-fields" @input="clearAuthValidation">
+            <div v-if="action === 'register'">
+              <label for="auth-name" class="form-label">Nome</label>
+              <input
+                id="auth-name"
+                v-model="form.name"
+                name="name"
+                class="form-control"
+                required
+                maxlength="150"
+                autocomplete="name"
+                :aria-invalid="authValidation?.field === 'auth-name' || undefined"
+                :aria-describedby="authValidation?.field === 'auth-name' ? 'auth-validation' : undefined"
+              />
+            </div>
             <div>
               <label for="login-email" class="form-label">E-mail</label>
               <input
                 id="login-email"
                 v-model="form.email"
                 name="email"
-                :aria-invalid="loginValidation?.field === 'login-email' || undefined"
-                :aria-describedby="loginValidation?.field === 'login-email' ? 'login-validation' : undefined"
-                @input="clearLoginValidation"
+                :aria-invalid="authValidation?.field === 'login-email' || undefined"
+                :aria-describedby="authValidation?.field === 'login-email' ? 'auth-validation' : undefined"
                 type="email"
                 class="form-control"
                 required
                 maxlength="150"
-                autocomplete="username"
+                :autocomplete="action === 'login' ? 'username' : 'email'"
               />
             </div>
 
-            <div>
+            <div v-if="action !== 'forgot'">
               <label for="login-password" class="form-label">Senha</label>
               <div class="input-group">
                 <input
                   id="login-password"
                   v-model="form.password"
                   name="password"
-                  :aria-invalid="loginValidation?.field === 'login-password' || undefined"
-                  :aria-describedby="loginValidation?.field === 'login-password' ? 'login-validation' : undefined"
-                  @input="clearLoginValidation"
+                  :aria-invalid="authValidation?.field === 'login-password' || undefined"
+                  :aria-describedby="authValidation?.field === 'login-password'
+                    ? 'auth-validation'
+                    : action === 'register' ? 'auth-password-requirements' : undefined"
                   :type="showPassword ? 'text' : 'password'"
                   class="form-control"
                   required
                   maxlength="1024"
-                  autocomplete="current-password"
+                  :autocomplete="action === 'login' ? 'current-password' : 'new-password'"
                 />
                 <button
                   type="button"
@@ -363,9 +393,28 @@ async function savePhoto(data: string) {
                   ></i>
                 </button>
               </div>
+              <p v-if="action === 'register'" id="auth-password-requirements" class="form-text mb-0">
+                {{ passwordRequirements }}
+              </p>
             </div>
 
-            <div class="login-options">
+            <div v-if="action === 'register'">
+              <label for="auth-password-confirmation" class="form-label">Confirme a senha</label>
+              <input
+                id="auth-password-confirmation"
+                v-model="form.password_confirmation"
+                name="password_confirmation"
+                type="password"
+                class="form-control"
+                required
+                maxlength="1024"
+                autocomplete="new-password"
+                :aria-invalid="authValidation?.field === 'auth-password-confirmation' || undefined"
+                :aria-describedby="authValidation?.field === 'auth-password-confirmation' ? 'auth-validation' : undefined"
+              />
+            </div>
+
+            <div v-if="action === 'login'" class="login-options">
               <label class="login-remember">
                 <input
                   v-model="form.remember"
@@ -380,14 +429,25 @@ async function savePhoto(data: string) {
             </div>
 
             <button class="btn login-submit" type="submit">
-              {{ busy ? "Aguarde…" : "Entrar" }}
+              {{
+                busy
+                  ? "Aguarde…"
+                  : action === "login"
+                    ? "Entrar"
+                    : action === "forgot"
+                      ? "Enviar instruções"
+                      : titles.register
+              }}
             </button>
           </fieldset>
         </form>
 
-        <p class="login-register">
+        <p v-if="action === 'login'" class="login-register">
           Ainda não tem conta?
           <RouterLink to="/p/cadastro">Criar conta</RouterLink>
+        </p>
+        <p v-else class="login-register">
+          <RouterLink to="/p/login">Voltar ao login</RouterLink>
         </p>
       </section>
     </div>
@@ -429,16 +489,8 @@ async function savePhoto(data: string) {
       </section>
       <form v-if="!loading && !loginRequired" @submit.prevent="submit">
         <fieldset :disabled="busy" class="account-fields">
-          <label v-if="['register'].includes(action)"
-            >Nome<input
-              v-model="form.name"
-              class="form-control"
-              required
-              maxlength="150"
-              autocomplete="name"
-          /></label>
           <label
-            v-if="['register', 'forgot', 'reset', 'email'].includes(action)"
+            v-if="['reset', 'email'].includes(action)"
             >{{ action === "email" ? "Novo e-mail" : "E-mail"
             }}<input
               v-model="form.email"
@@ -457,8 +509,7 @@ async function savePhoto(data: string) {
               autocomplete="current-password"
           /></label>
           <label v-if="setsPassword"
-            >{{ action === "register" ? "Senha" : "Nova senha"
-            }}<input
+            >Nova senha<input
               v-model="form.password"
               type="password"
               class="form-control"
@@ -564,15 +615,11 @@ async function savePhoto(data: string) {
             {{
               busy
                 ? "Aguarde…"
-                : action === "register"
-                  ? "Criar conta"
-                  : action === "forgot"
-                    ? "Enviar instruções"
-                    : action === "activate"
-                      ? "Ativar conta"
-                      : action === "email" && !form.code
-                        ? "Enviar código"
-                        : "Salvar"
+                : action === "activate"
+                  ? "Ativar conta"
+                  : action === "email" && !form.code
+                    ? "Enviar código"
+                    : "Salvar"
             }}
           </button>
         </fieldset>
@@ -690,6 +737,14 @@ async function savePhoto(data: string) {
   color: var(--login-accent);
   font-weight: 650;
   text-underline-offset: 0.2em;
+}
+
+.login-panel h1 {
+  margin-bottom: 0.65rem;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
 }
 
 .login-intro {
