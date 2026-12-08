@@ -201,15 +201,6 @@ watch(
             ><span class="menu-text">Listas</span></RouterLink
           >
           <RouterLink
-            class="menu-link"
-            to="/p/estatisticas"
-            aria-label="Estatísticas"
-            title="Estatísticas"
-            ><span class="menu-symbol" aria-hidden="true"
-              ><i class="bi bi-bar-chart-fill"></i></span
-            ><span class="menu-text">Estatísticas</span></RouterLink
-          >
-          <RouterLink
             v-if="session.state.user"
             class="menu-link"
             to="/p/perfil"

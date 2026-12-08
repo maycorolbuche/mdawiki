@@ -6,11 +6,11 @@ import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RequestError, type SessionClient } from '../services/session'
 const route = useRoute(), router = useRouter(), api = inject<SessionClient>('session')!
-const mode = computed(() => String(route.meta.action)), rows = ref<any[]>([]), stats = ref<Record<string, number>>({}), busy = ref(false), error = ref(''), loginRequired = ref(false), next = ref<number | null>(null), term = ref(''), selected = ref<any>(null)
+const mode = computed(() => String(route.meta.action)), rows = ref<any[]>([]), busy = ref(false), error = ref(''), loginRequired = ref(false), next = ref<number | null>(null), term = ref(''), selected = ref<any>(null)
 const types = [['paginas','Páginas'],['categorias','Categorias'],['imagens','Imagens'],['videos','Vídeos'],['documentacao','Documentação'],['listas','Listas'],['links_inexistentes','Páginas inexistentes'],['paginas_sem_categoria','Páginas sem categoria'],['redirecionamentos','Redirecionamentos'],['imagens_sem_pagina','Imagens sem página'],['imagens_inexistentes','Imagens inexistentes']]
 const type = computed(() => String(route.meta.catalogType || route.query.type || 'paginas'))
 const searchTerm = computed(() => String(route.query.q || route.params.term || '').replace(/^buscar:/i, ''))
-const title = computed(() => (route.meta.title || ({ 'list-index': 'Listas', search: 'Localizar na MDAWiki', catalog: types.find(([key]) => key === type.value)?.[1] || 'Listas', statistics: 'Estatísticas', users: 'Usuários', rebuild: 'Atualizar páginas', donate: 'Faça uma Doação', create: 'Nova página' }[mode.value] || 'MDAWiki')) as string)
+const title = computed(() => (route.meta.title || ({ 'list-index': 'Listas', search: 'Localizar na MDAWiki', catalog: types.find(([key]) => key === type.value)?.[1] || 'Listas', users: 'Usuários', rebuild: 'Atualizar páginas', donate: 'Faça uma Doação', create: 'Nova página' }[mode.value] || 'MDAWiki')) as string)
 const missingLinks = computed(() => ['imagens_inexistentes', 'links_inexistentes'].includes(type.value))
 const failedThumbnails = ref(new Set<string>())
 const filters = ref<Record<string, string>>({})
@@ -29,7 +29,6 @@ async function load(append = false) {
     if (['catalog','public-list'].includes(mode.value) || mode.value === 'rebuild') { endpoint = '/catalog'; params.set('type', mode.value === 'rebuild' ? 'atualizar' : type.value) }
     if (mode.value === 'users') { endpoint = '/users'; for (const [key, value] of Object.entries(filters.value)) if (value) params.set(key, value) }
     if (['users','rebuild'].includes(mode.value)) await api.initialize()
-    if (mode.value === 'statistics') { stats.value = await api.request('/statistics'); return }
     const result = await api.request(endpoint + '?' + params)
     if (current !== generation) return
     rows.value = append ? [...rows.value, ...result.items] : result.items; next.value = result.next_offset
@@ -62,7 +61,6 @@ function videoThumbnail(value: string) {
 function changeType(e: Event) { void router.push({ path: '/p/listas', query: { type: (e.target as HTMLSelectElement).value } }) }
 async function details(user: any) { busy.value = true; try { selected.value = await api.request('/users/' + user.ID) } catch (e) { error.value = (e as Error).message } finally { busy.value = false } }
 async function rebuild(row: any) { busy.value = true; error.value = ''; try { await api.request('/pages/' + encodeURIComponent(row.slug) + '/rebuild', 'POST', {}); rows.value = rows.value.filter(item => item.id !== row.id) } catch (e) { error.value = (e as Error).message } finally { busy.value = false } }
-const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', categories: 'Categorias', redirects: 'Redirecionamentos', uncategorized: 'Sem categoria', unused_images: 'Imagens sem uso', missing_images: 'Imagens inexistentes', videos: 'Vídeos', documentation: 'Documentação', missing_links: 'Páginas inexistentes', views: 'Acessos' }
 </script>
 <template>
   <section class="card article-card"><div class="article-body">
@@ -113,7 +111,6 @@ const labels: Record<string, string> = { pages: 'Páginas', images: 'Imagens', c
       </ul>
     </template>
     <select v-if="mode === 'catalog'" class="form-select mb-4" :value="type" aria-label="Lista de páginas" @change="changeType"><option v-for="[key, label] in types" :key="key" :value="key">{{ label }}</option></select>
-    <dl v-if="mode === 'statistics'" class="statistics-list"><template v-for="(count, key) in stats" :key="key"><dt>{{ labels[key] || key }}</dt><dd>{{ count }}</dd></template></dl>
     <template v-if="mode === 'users' && !loginRequired">
       <form class="user-filters" @submit.prevent="load()"><label v-for="[key, label] in userFields" :key="key">{{ label }}<select v-if="['TIPO_CLUBE','ATIVO','HAS_PHOTO'].includes(key)" v-model="filters[key]" class="form-select"><option value="">Todos</option><template v-if="key === 'TIPO_CLUBE'"><option>Desbravadores</option><option>Aventureiros</option></template><template v-else><option value="S">Sim</option><option value="N">Não</option></template></select><input v-else v-model="filters[key]" class="form-control" maxlength="150"></label><button class="btn btn-primary" :disabled="busy">Filtrar</button><button type="button" class="btn btn-outline-secondary" @click="filters = {}; load()">Limpar</button></form>
       <div class="table-responsive"><table class="table"><thead><tr><th>Nome</th><th>E-mail</th><th>Cidade</th><th>Clube</th></tr></thead><tbody><tr v-for="user in rows" :key="user.ID"><td><button class="btn btn-link" @click="details(user)">{{ user.NOME }}</button></td><td>{{ user.EMAIL }}</td><td>{{ user.CIDADE }} / {{ user.ESTADO }}</td><td>{{ user.CLUBE }}</td></tr></tbody></table></div>
