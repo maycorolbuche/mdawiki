@@ -761,6 +761,30 @@ test("unchanged save stays in editor and explains that no revision was created",
   );
 });
 
+test("history identifies a title-only edit and compares the titles in both modes", async ({ page }) => {
+  await mock(page, () => ({
+    title: "Título novo",
+    base_version: "v3",
+    next_cursor: null,
+    revisions: [
+      { id: 3, title: "Título novo", source: "Mesmo conteúdo" },
+      { id: 2, title: "Título anterior", source: "Mesmo conteúdo" },
+      { id: 1, title: "Título anterior", source: "Mesmo conteúdo" },
+    ],
+  }), true);
+  await page.goto("/Titulo-novo/historico");
+  const rows = page.locator(".article-body tbody tr");
+  await expect(rows.first().getByText("Título alterado", { exact: true })).toBeVisible();
+  await expect(rows.nth(1).getByText("Título alterado", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Comparar versões" }).click();
+  const titles = page.getByRole("region", { name: "Título alterado" });
+  await expect(titles.locator(".removed")).toHaveText("Título anterior");
+  await expect(titles.locator(".added")).toHaveText("Título novo");
+  await page.getByLabel("Modo de visualização").selectOption("merged");
+  await expect(titles.locator(".removed")).toHaveText("Título anterior");
+  await expect(titles.locator(".added")).toHaveText("Título novo");
+});
+
 test("history shows category changes and counts Unicode source characters", async ({
   page,
 }) => {

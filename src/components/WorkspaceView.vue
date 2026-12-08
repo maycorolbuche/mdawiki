@@ -211,16 +211,19 @@ const draftContentChanged = computed(
     redirectSlug.value !== originalRedirect.value,
 );
 const dirty = computed(() => title.value !== originalTitle.value || draftContentChanged.value);
-const historyCategories = computed(() =>
+const historyRows = computed(() =>
   revisions.value.map((revision, index) => {
     const current: RevisionCategory[] | undefined = revision.categories;
-    const previous: RevisionCategory[] | undefined =
-      revisions.value[index + 1]?.categories;
+    const previousRevision = revisions.value[index + 1];
+    const previous: RevisionCategory[] | undefined = previousRevision?.categories;
     const previousKeys = new Set(previous?.map((category) => category.key));
     const currentKeys = new Set(current?.map((category) => category.key));
 
     return {
       revision,
+      titleChanged: typeof revision.title === "string" && typeof previousRevision?.title === "string"
+        && Number(revision.id) === Number(previousRevision.id) + 1
+        && revision.title !== previousRevision.title,
       current: current?.map((category) => ({
         ...category,
         added: previous !== undefined && !previousKeys.has(category.key),
@@ -701,7 +704,8 @@ async function removeImage() {
                       revision: r,
                       current,
                       removed,
-                    } in historyCategories"
+                      titleChanged,
+                    } in historyRows"
                     :key="r.id"
                   >
                     <td>
@@ -720,7 +724,10 @@ async function removeImage() {
                         :aria-label="`Versão nova ${r.id}`"
                       />
                     </td>
-                    <td>{{ r.id }}</td>
+                    <td>
+                      {{ r.id }}
+                      <span v-if="titleChanged" class="d-block fw-semibold">Título alterado</span>
+                    </td>
                     <td>
                       <span class="history-author">
                         <AuthorAvatar :photo="r.author_photo" />
@@ -961,6 +968,7 @@ async function removeImage() {
     </template>
     <template v-else-if="selected"
       ><RevisionMetadata :revision="selected" />
+      <p v-if="selected.title"><strong>Título da página:</strong> {{ selected.title }}</p>
       <p v-if="selected.redirect_slug">
         <strong>Redirecionar para:</strong> {{ selected.redirect_slug }}
       </p>
