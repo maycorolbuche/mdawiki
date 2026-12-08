@@ -144,22 +144,6 @@ if (!import.meta.env.SSR) {
 </template>
 
 <style scoped>
-.profile-header {
-  padding: clamp(1.5rem, 5vw, 3rem);
-  color: #fff;
-  background: linear-gradient(120deg, #253951, #365675);
-}
-.profile-header h1 { color: inherit; overflow-wrap: anywhere; }
-.profile-avatar {
-  width: 104px;
-  height: 104px;
-  border: 3px solid #fff;
-  border-radius: 50%;
-  object-fit: cover;
-  background: #e6edf5;
-  color: #365675;
-}
-.place-avatar { place-items: center; font-size: 3rem; }
 .profile-details {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
