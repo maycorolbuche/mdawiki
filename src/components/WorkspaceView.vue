@@ -203,14 +203,14 @@ const supportsRedirect = ref(false);
 const originalTemplates = ref("null");
 const originalCategories = ref<Category[]>(categories.value);
 const categoryEditor = ref<InstanceType<typeof CategoryEditor>>();
-const dirty = computed(
+const draftContentChanged = computed(
   () =>
     source.value !== original.value ||
-    title.value !== originalTitle.value ||
     categories.value !== originalCategories.value ||
     JSON.stringify(templates.value) !== originalTemplates.value ||
     redirectSlug.value !== originalRedirect.value,
 );
+const dirty = computed(() => title.value !== originalTitle.value || draftContentChanged.value);
 const historyCategories = computed(() =>
   revisions.value.map((revision, index) => {
     const current: RevisionCategory[] | undefined = revision.categories;
@@ -264,6 +264,72 @@ const newerRevision = computed(() =>
   revisions.value.find((r) => Number(r.id) === Number(newer.value)),
 );
 const endpoint = computed(() => "/pages/" + encodeURIComponent(slug.value));
+type EditorDraft = {
+  title: string;
+  source: string;
+  categories: Category[];
+  templates: PageTemplate[] | null;
+  redirect: string | null;
+};
+let destination: { path: string; data: any; draft: EditorDraft | null } | undefined;
+let titleCheck: { path: string; title: string; result: Promise<boolean> } | undefined;
+
+function checkTitleAddress(): Promise<boolean> {
+  if (pageExists.value || media.value || title.value === originalTitle.value) {
+    return Promise.resolve(true);
+  }
+  const path = route.fullPath;
+  const editedTitle = title.value;
+  if (titleCheck?.path === path && titleCheck.title === editedTitle) return titleCheck.result;
+  const result = resolveTitleAddress(path, editedTitle).finally(() => {
+    if (titleCheck?.result === result) titleCheck = undefined;
+  });
+  titleCheck = { path, title: editedTitle, result };
+  return result;
+}
+
+async function resolveTitleAddress(path: string, editedTitle: string): Promise<boolean> {
+  const stillEditing = () => route.fullPath === path && title.value === editedTitle;
+  error.value = "";
+  try {
+    const { slug: target } = await api.request(
+      endpoint.value + "/editor?" + new URLSearchParams({ title: editedTitle }),
+    );
+    if (!stillEditing()) return false;
+    if (target === null) return true;
+    if (typeof target !== "string" || !target) throw new Error("Não foi possível validar o endereço da página.");
+    const encoded = encodeURIComponent(target);
+    const data = await api.request("/pages/" + encoded + "/editor");
+    if (!stillEditing()) return false;
+    categoryEditor.value?.commit();
+    const exists = data.exists !== false;
+    if (exists && draftContentChanged.value && !window.confirm(
+      "Já existe uma página com esse título. Abrir a página existente e descartar o rascunho?",
+    )) return false;
+
+    const next = {
+      path: "/" + encodeURIComponent(data.slug || target) + "/editar",
+      data,
+      draft: exists ? null : {
+        title: editedTitle,
+        source: source.value,
+        categories: categories.value,
+        templates: templates.value,
+        redirect: redirectSlug.value,
+      },
+    };
+    destination = next;
+    try {
+      await router.replace(next.path);
+    } finally {
+      if (destination === next) destination = undefined;
+    }
+  } catch (e) {
+    if (stillEditing()) error.value = (e as Error).message;
+  }
+  return false;
+}
+
 async function load() {
   closeModal();
   saveNotice.value = "";
@@ -279,9 +345,11 @@ async function load() {
   document
     .querySelector('meta[name="robots"]')
     ?.setAttribute("content", "noindex,follow");
+  const next = destination?.path === route.path ? destination : undefined;
+  if (next) destination = undefined;
   try {
     await api.initialize();
-    const data = await api.request(
+    const data = next?.data ?? await api.request(
       endpoint.value + (historyMode.value ? "/history" : "/editor"),
     );
     title.value = data.title;
@@ -303,6 +371,13 @@ async function load() {
       source.value = data.source;
       original.value = data.source;
       media.value = data.media;
+      if (next?.draft) {
+        title.value = next.draft.title;
+        source.value = next.draft.source;
+        if (next.draft.categories.length) categories.value = next.draft.categories;
+        templates.value = next.draft.templates;
+        redirectSlug.value = next.draft.redirect;
+      }
       aiUserId.value = data.ai_available === true && userRole(api.state.user) === "admin"
         ? api.state.user?.ID : undefined;
     }
@@ -334,6 +409,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("beforeunload", unload);
 });
 async function save() {
+  if (busy.value || !(await checkTitleAddress()) || busy.value) return;
   categoryEditor.value?.commit();
   await persist(source.value);
 }
@@ -341,13 +417,14 @@ async function persist(
   nextSource: string,
   nextTemplates = templates.value,
   nextRedirect = redirectSlug.value,
+  nextTitle = title.value,
 ): Promise<boolean> {
   busy.value = true;
   error.value = "";
   saveNotice.value = "";
   try {
     const result = await api.request(endpoint.value, "PUT", {
-      title: title.value,
+      title: nextTitle,
       source: nextSource,
       ...(!media.value ? { format: "markdown" } : {}),
       ...(!media.value && categoryOptions.value !== null
@@ -367,7 +444,7 @@ async function persist(
     });
     source.value = nextSource;
     original.value = nextSource;
-    originalTitle.value = title.value;
+    title.value = originalTitle.value = nextTitle;
     originalCategories.value = categories.value;
     templates.value = nextTemplates;
     originalTemplates.value = JSON.stringify(nextTemplates);
@@ -396,7 +473,7 @@ function confirmDelete() {
 }
 async function deletePage() {
   if (busy.value) return;
-  if (await persist("", templates.value === null ? null : [], null))
+  if (await persist("", templates.value === null ? null : [], null, originalTitle.value))
     closeModal();
 }
 async function more() {
@@ -514,12 +591,14 @@ async function removeImage() {
         >
         <template v-if="loaded && !loading && !loginRequired">
           <form v-if="!historyMode" id="frm_edit" @submit.prevent="save">
-            <label v-if="!pageExists && !media" class="form-label d-block mb-3">
+            <label v-if="!media" class="form-label d-block mb-3">
               Título da página
               <input
                 v-model="title"
+                @change="checkTitleAddress"
                 name="nome"
                 class="form-control"
+                :disabled="busy"
                 maxlength="250"
                 required
               />
@@ -697,19 +776,28 @@ async function removeImage() {
                     </td>
                     <td>{{ formatRevisionDate(r.created_at) }}</td>
                     <td>
-                      <button
-                        class="btn btn-sm btn-outline-primary me-2"
-                        @click="showRevision(r)"
-                      >
-                        Visualizar</button
-                      ><button
-                        class="btn btn-sm btn-outline-secondary"
-                        :disabled="busy"
-                        v-if="userRole(api.state.user) !== 'reader'"
-                        @click="restore(r.id)"
-                      >
-                        Restaurar
-                      </button>
+                      <div class="history-actions">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-primary history-action"
+                          aria-label="Visualizar"
+                          title="Visualizar"
+                          @click="showRevision(r)"
+                        >
+                          <i class="bi bi-search" aria-hidden="true"></i>
+                        </button>
+                        <button
+                          v-if="userRole(api.state.user) !== 'reader'"
+                          type="button"
+                          class="btn btn-sm btn-secondary history-action"
+                          aria-label="Restaurar"
+                          title="Restaurar"
+                          :disabled="busy"
+                          @click="restore(r.id)"
+                        >
+                          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 </tbody>
@@ -882,6 +970,7 @@ async function removeImage() {
     </template>
     <template v-else-if="selected"
       ><RevisionMetadata :revision="selected" />
+      <p v-if="selected.title"><strong>Título da página:</strong> {{ selected.title }}</p>
       <p v-if="selected.redirect_slug">
         <strong>Redirecionar para:</strong> {{ selected.redirect_slug }}
       </p>
@@ -957,6 +1046,18 @@ async function removeImage() {
 }
 .history-category-removed {
   background: #ffe3e3;
+}
+.history-actions {
+  display: inline-flex;
+  gap: 0.375rem;
+}
+.history-action {
+  display: inline-grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  padding: 0;
+  font-size: 1rem;
 }
 .history-author {
   display: inline-flex;

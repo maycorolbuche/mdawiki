@@ -3,9 +3,14 @@ import { computed, ref } from 'vue'
 import RevisionMetadata from './RevisionMetadata.vue'
 type Category = { key: string; title: string }
 import { describeTemplate, templateLabels, type PageTemplate } from "../services/page-templates"
-type RevisionInfo = { redirect_slug?: string | null; templates?: PageTemplate[]; categories?: Category[]; author?: string | null; author_photo?: string | null; created_at?: string | null }
+type RevisionInfo = { title?: string | null; redirect_slug?: string | null; templates?: PageTemplate[]; categories?: Category[]; author?: string | null; author_photo?: string | null; created_at?: string | null }
 import { splitRevisionDiff, type DiffPart } from '../services/revision-diff'
 const props = defineProps<{ changes: DiffPart[]; older: number | null; newer: number | null; olderRevision?: RevisionInfo; newerRevision?: RevisionInfo }>()
+const titleChanged = computed(() =>
+  typeof props.olderRevision?.title === 'string'
+  && typeof props.newerRevision?.title === 'string'
+  && props.olderRevision.title !== props.newerRevision.title
+)
 const mode = ref('split')
 const rows = computed(() => splitRevisionDiff(props.changes))
 const categoryColumns = computed(() => [
@@ -39,6 +44,13 @@ const templateChanges = computed(() => {
     <section aria-label="Dados da revisão anterior"><strong>Anterior — Revisão {{ older }}</strong><RevisionMetadata :revision="olderRevision" /></section>
     <section aria-label="Dados da revisão nova"><strong>Nova — Revisão {{ newer }}</strong><RevisionMetadata :revision="newerRevision" /></section>
   </div>
+  <section v-if="titleChanged" class="mb-3" aria-labelledby="revision-title-heading">
+    <h3 id="revision-title-heading" class="h6">Título alterado</h3>
+    <div class="comparison-metadata">
+      <div><strong>Anterior</strong><p class="category-chip removed revision-title mb-0">{{ olderRevision?.title }}</p></div>
+      <div><strong>Novo</strong><p class="category-chip added revision-title mb-0">{{ newerRevision?.title }}</p></div>
+    </div>
+  </section>
   <section v-if="olderRevision?.redirect_slug !== newerRevision?.redirect_slug" class="mb-3">
     <h3 class="h6">Redirecionamento</h3>
     <p class="mb-0">Anterior: {{ olderRevision?.redirect_slug || 'Nenhum' }}</p>
@@ -91,6 +103,7 @@ const templateChanges = computed(() => {
 .split-comparison .removed, .category-chip.removed { background: #ffe3e3; }
 .split-comparison .added, .category-chip.added { background: #d3f9d8; }
 .category-chip { padding: 3px 7px; border: 1px solid #ddd; border-radius: 3px; }
+.revision-title { overflow-wrap: anywhere; }
 .template-summary { white-space: pre-line; overflow-wrap: anywhere; }
 .empty-diff-cell { background: #f3f3f3; }
 </style>
