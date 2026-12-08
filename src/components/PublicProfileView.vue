@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { clubTypes } from "../services/club-types";
 import { computed, inject, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { RequestError, type SessionClient } from '../services/session'
@@ -43,8 +44,8 @@ const details = computed(() => {
   return [
     { label: 'Nascimento', value: formatBirthDate(user.birth_date) },
     { label: 'Localidade', value: [user.city, user.state_code].filter(Boolean).join(' — ') },
+    { label: 'Tipo de clube', value: clubTypes.find(([value]) => value === user.club_type)?.[1] ?? (user.club_type === 'D' ? 'Desbravadores' : user.club_type === 'A' ? 'Aventureiros' : user.club_type) },
     { label: 'Clube', value: user.club },
-    { label: 'Tipo de clube', value: user.club_type === 'D' ? 'Desbravadores' : user.club_type === 'A' ? 'Aventureiros' : user.club_type },
     { label: 'Associação', value: user.association },
   ].filter(item => item.value)
 })
