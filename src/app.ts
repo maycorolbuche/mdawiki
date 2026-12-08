@@ -22,7 +22,11 @@ export function createApplication(snapshot: Snapshot, server = false, hydrate = 
       { path: '/', alias: '/p/inicio', component: HomeView },
       ...[
         ['login','login'],['cadastro','register'],['esqueci-minha-senha','forgot'],['redefinir-senha','reset'],['ativar-conta','activate'],['perfil','profile'],['alterar-senha','password'],['alterar-email','email'],
-      ].map(([path, action]) => ({ path: `/p/${path}/:extra?`, component: AccountView, meta: { action } })),
+      ].map(([path, action]) => ({
+        path: `/p/${path}/:extra?`,
+        component: AccountView,
+        meta: { action, authLayout: ['login', 'register', 'forgot'].includes(action) },
+      })),
       { path: '/p/busca/:term?', component: DirectoryView, meta: { action: 'search' } },
       { path: '/l', component: DirectoryView, meta: { action: 'list-index' } },
       ...publicLists.map(list => ({ path: `/l/${list.slug}`, component: DirectoryView,
