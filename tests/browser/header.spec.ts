@@ -38,6 +38,20 @@ test('account dropdown shows avatar, account links, keyboard dismissal and logou
   await expect(trigger).toHaveCount(0)
 })
 
+test('guest account links darken without an underline on hover', async ({ page }) => {
+  await page.route('http://127.0.0.1:8080/**', route =>
+    route.fulfill({ headers, json: { data: { user: null, items: [] } } }),
+  )
+  await page.goto('/page%40Listas/')
+  const account = page.getByRole('navigation', { name: 'Conta', exact: true })
+  for (const name of ['Login', 'Cadastre-se']) {
+    const link = account.getByRole('link', { name, exact: true })
+    await link.hover()
+    await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.2)')
+    await expect(link).toHaveCSS('text-decoration-line', 'none')
+  }
+})
+
 test('live search selects an article while Enter opens the full search', async ({ page }) => {
   const terms: string[] = []
   await page.route('http://127.0.0.1:8080/**', route => {

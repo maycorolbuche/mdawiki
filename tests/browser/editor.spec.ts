@@ -67,6 +67,16 @@ test("Markdown editor remounts through SPA navigation and fits mobile", async ({
   await expect(editor).toHaveText("Texto original");
 });
 
+test("Salvar escurece e mantém o texto branco no hover", async ({ page }) => {
+  await setup(page);
+  await page.goto("/Teste/editar");
+  const save = page.getByRole("button", { name: "Salvar", exact: true });
+  await expect(save).toHaveCSS("background-color", "rgb(34, 121, 152)");
+  await save.hover();
+  await expect(save).toHaveCSS("background-color", "rgb(27, 96, 122)");
+  await expect(save).toHaveCSS("color", "rgb(255, 255, 255)");
+});
+
 test("a tela de imagem substitui o arquivo e mostra a versão anterior", async ({
   page,
 }) => {
