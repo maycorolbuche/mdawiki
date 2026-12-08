@@ -1041,8 +1041,33 @@ test("changing a new page title follows its identifier and preserves the draft f
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page).toHaveURL("/Outro-artigo/editar");
   await expect(source).toHaveText("Conteúdo existente");
-  await expect(title).toHaveCount(0);
+  await expect(title).toHaveValue("Outro artigo");
   expect(saves).toBe(0);
+});
+
+test("an existing page keeps its address while typing and reports a rename conflict on save", async ({ page }) => {
+  let saves = 0;
+  await mock(page, (path, method, data) => {
+    if (path === "/pages/Original/editor") {
+      return { title: "Original", source: "Texto", base_version: "v1", exists: true };
+    }
+    if (path === "/pages/Original" && method === "PUT") {
+      saves++;
+      expect(data.title).toBe("Outro artigo");
+      return { status: 409, error: { code: "page_name_taken", message: "Já existe uma página com esse nome." } };
+    }
+    return {};
+  }, true);
+  await page.goto("/Original/editar");
+  const title = page.getByRole("textbox", { name: "Título da página" });
+  await title.fill("Outro artigo");
+  await title.press("Tab");
+  expect(saves).toBe(0);
+  await expect(page).toHaveURL("/Original/editar");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("Já existe uma página com esse nome.");
+  await expect(title).toHaveValue("Outro artigo");
+  expect(saves).toBe(1);
 });
 
 test("o endereço /i/ mostra upload para imagem que ainda não existe", async ({

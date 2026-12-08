@@ -417,13 +417,14 @@ async function persist(
   nextSource: string,
   nextTemplates = templates.value,
   nextRedirect = redirectSlug.value,
+  nextTitle = title.value,
 ): Promise<boolean> {
   busy.value = true;
   error.value = "";
   saveNotice.value = "";
   try {
     const result = await api.request(endpoint.value, "PUT", {
-      title: title.value,
+      title: nextTitle,
       source: nextSource,
       ...(!media.value ? { format: "markdown" } : {}),
       ...(!media.value && categoryOptions.value !== null
@@ -443,7 +444,7 @@ async function persist(
     });
     source.value = nextSource;
     original.value = nextSource;
-    originalTitle.value = title.value;
+    title.value = originalTitle.value = nextTitle;
     originalCategories.value = categories.value;
     templates.value = nextTemplates;
     originalTemplates.value = JSON.stringify(nextTemplates);
@@ -472,7 +473,7 @@ function confirmDelete() {
 }
 async function deletePage() {
   if (busy.value) return;
-  if (await persist("", templates.value === null ? null : [], null))
+  if (await persist("", templates.value === null ? null : [], null, originalTitle.value))
     closeModal();
 }
 async function more() {
@@ -590,13 +591,14 @@ async function removeImage() {
         >
         <template v-if="loaded && !loading && !loginRequired">
           <form v-if="!historyMode" id="frm_edit" @submit.prevent="save">
-            <label v-if="!pageExists && !media" class="form-label d-block mb-3">
+            <label v-if="!media" class="form-label d-block mb-3">
               Título da página
               <input
                 v-model="title"
                 @change="checkTitleAddress"
                 name="nome"
                 class="form-control"
+                :disabled="busy"
                 maxlength="250"
                 required
               />
