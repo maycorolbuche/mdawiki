@@ -776,19 +776,28 @@ async function removeImage() {
                     </td>
                     <td>{{ formatRevisionDate(r.created_at) }}</td>
                     <td>
-                      <button
-                        class="btn btn-sm btn-outline-primary me-2"
-                        @click="showRevision(r)"
-                      >
-                        Visualizar</button
-                      ><button
-                        class="btn btn-sm btn-outline-secondary"
-                        :disabled="busy"
-                        v-if="userRole(api.state.user) !== 'reader'"
-                        @click="restore(r.id)"
-                      >
-                        Restaurar
-                      </button>
+                      <div class="history-actions">
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-primary history-action"
+                          aria-label="Visualizar"
+                          title="Visualizar"
+                          @click="showRevision(r)"
+                        >
+                          <i class="bi bi-search" aria-hidden="true"></i>
+                        </button>
+                        <button
+                          v-if="userRole(api.state.user) !== 'reader'"
+                          type="button"
+                          class="btn btn-sm btn-secondary history-action"
+                          aria-label="Restaurar"
+                          title="Restaurar"
+                          :disabled="busy"
+                          @click="restore(r.id)"
+                        >
+                          <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 </tbody>
@@ -1037,6 +1046,18 @@ async function removeImage() {
 }
 .history-category-removed {
   background: #ffe3e3;
+}
+.history-actions {
+  display: inline-flex;
+  gap: 0.375rem;
+}
+.history-action {
+  display: inline-grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  padding: 0;
+  font-size: 1rem;
 }
 .history-author {
   display: inline-flex;
