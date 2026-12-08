@@ -572,7 +572,7 @@ async function savePhoto(data: string) {
         </button>
         <div>
           <h1 class="border-0 p-0 mb-1">{{ accountHeader.NOME }}</h1>
-          <p v-if="accountHeader.APELIDO && accountHeader.APELIDO !== accountHeader.NOME" class="mb-0 opacity-75">
+          <p v-if="accountHeader.APELIDO && accountHeader.APELIDO !== accountHeader.NOME" class="mb-0">
             {{ accountHeader.APELIDO }}
           </p>
         </div>

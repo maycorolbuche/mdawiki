@@ -113,7 +113,7 @@ if (!import.meta.env.SSR) {
         </span>
         <div>
           <h1 class="border-0 p-0 mb-1">{{ name }}</h1>
-          <p v-if="profile.display_name && profile.display_name !== name" class="mb-0 opacity-75">{{ profile.display_name }}</p>
+          <p v-if="profile.display_name && profile.display_name !== name" class="mb-0">{{ profile.display_name }}</p>
         </div>
       </header>
       <div v-if="details.length || profile.biography || profile.edited_pages?.length" class="article-body">
