@@ -82,6 +82,7 @@ const personal = [
   ["CLUBE", "Clube"],
   ["ASSOCIACAO", "Associação / Missão"],
 ] as const;
+const hasClubType = computed(() => clubTypes.some(([value]) => value === form.TIPO_CLUBE));
 const protectedAction = computed(() =>
   ["profile", "password", "email"].includes(action.value),
 );
@@ -714,6 +715,7 @@ async function savePhoto(data: string) {
                 v-model="form[key]"
                 :type="key === 'DATA_NASC' ? 'date' : 'text'"
                 :required="key === 'NOME'"
+                :disabled="(key === 'CLUBE' || key === 'ASSOCIACAO') && !hasClubType"
                 class="form-control"
                 :maxlength="key === 'ESTADO' ? 2 : ['APELIDO', 'CLUBE', 'ASSOCIACAO'].includes(key) ? 50 : 150"
               />

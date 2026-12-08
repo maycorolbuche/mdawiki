@@ -476,7 +476,16 @@ test("profile saves account fields through API and administration denies ordinar
   await page.getByLabel("Nome", { exact: true }).fill("Nome novo");
   const clubType = page.getByLabel("Tipo de clube", { exact: true });
   await expect(clubType).toHaveValue("pathfinders");
+  const club = page.getByLabel("Clube", { exact: true });
+  const association = page.getByLabel("Associação / Missão", { exact: true });
+  await expect(club).toBeEnabled();
+  await expect(association).toBeEnabled();
+  await clubType.selectOption("");
+  await expect(club).toBeDisabled();
+  await expect(association).toBeDisabled();
   await clubType.selectOption("adventurers");
+  await expect(club).toBeEnabled();
+  await expect(association).toBeEnabled();
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Dados salvos.");
   expect(changed).toBe(true);
