@@ -82,7 +82,7 @@
   color: #fff;
   background: linear-gradient(120deg, #253951, #365675);
 }
-.profile-header h1 { color: inherit; overflow-wrap: anywhere; }
+.article-card .profile-header h1 { color: inherit; overflow-wrap: anywhere; }
 .profile-avatar {
   width: 104px;
   height: 104px;
