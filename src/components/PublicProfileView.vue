@@ -123,11 +123,11 @@ if (!import.meta.env.SSR) {
           </div>
         </dl>
         <section v-if="profile.biography" :class="{ 'mt-4': details.length }">
-          <h2>Biografia</h2>
+          <h2 class="article-title">Biografia</h2>
           <p class="profile-bio mb-0">{{ profile.biography }}</p>
         </section>
         <section v-if="profile.edited_pages?.length" :class="{ 'mt-4': details.length || profile.biography }">
-          <h2>Páginas editadas</h2>
+          <h2 class="article-title">Páginas editadas</h2>
           <ul class="list-group list-group-flush mb-3">
             <li v-for="page in profile.edited_pages" :key="page.slug" class="list-group-item px-0">
               <RouterLink :to="'/' + encodeURIComponent(page.slug) + '/'">{{ page.title }}</RouterLink>
