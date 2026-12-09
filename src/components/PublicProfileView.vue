@@ -136,7 +136,7 @@ if (!import.meta.env.SSR) {
               <RouterLink :to="'/' + encodeURIComponent(page.slug) + '/'">{{ page.title }}</RouterLink>
             </li>
           </ul>
-          <p v-if="editsError" role="alert">{{ editsError }}</p>
+          <p v-if="editsError" class="alert alert-danger" role="alert">{{ editsError }}</p>
           <button v-if="profile.next_edits_offset != null" type="button" class="btn btn-outline-primary" :disabled="loadingEdits" @click="loadMoreEdits">
             {{ loadingEdits ? 'Carregando…' : 'Ver mais páginas' }}
           </button>

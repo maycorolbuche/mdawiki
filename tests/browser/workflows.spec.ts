@@ -1371,7 +1371,11 @@ test("ordinary users cannot load the administration statistics", async ({ page }
     return {};
   }, true);
   await page.goto("/a/estatisticas/");
-  await expect(page.getByRole("alert")).toHaveText("Acesso negado.");
+  const alert = page.getByRole("alert");
+  await expect(alert).toHaveText("Acesso negado.");
+  await expect(alert).toHaveCSS("border-left-width", "4px");
+  await expect(alert).toHaveCSS("border-right-width", "0px");
+  await expect(alert).toHaveCSS("border-radius", "0px");
   await expect(page.locator(".statistics-list")).toHaveCount(0);
   expect(requested).toBe(false);
 });
