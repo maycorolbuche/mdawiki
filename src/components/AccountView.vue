@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ValidatedForm from "./ValidatedForm.vue";
 import PlusBadge from "./PlusBadge.vue";
 import { clubTypes } from "../services/club-types";
 import {
@@ -765,11 +766,12 @@ async function savePhoto(data: string) {
           </section>
         </div>
       </template>
-      <form
+      <ValidatedForm
+        :key="action"
         v-else-if="
           !loading && !loginRequired && (!protectedAction || accountHeader)
         "
-        @submit.prevent="submit"
+        @submit="submit"
       >
         <fieldset
           :disabled="busy"
@@ -838,6 +840,7 @@ async function savePhoto(data: string) {
               inputmode="numeric"
               maxlength="20"
               pattern="[0-9]{6}|[a-f0-9]{20}"
+              data-validation-message="Informe um código de ativação válido."
               autocomplete="one-time-code"
           /></label>
           <label v-if="action === 'email'"
@@ -871,6 +874,7 @@ async function savePhoto(data: string) {
                 :type="key === 'DATA_NASC' ? 'date' : 'text'"
                 :required="key === 'NOME' || key === 'APELIDO'"
                 :pattern="key === 'APELIDO' ? '.*\\S.*' : undefined"
+                :data-validation-message="key === 'APELIDO' ? 'Informe o nome de exibição.' : undefined"
                 :disabled="
                   (key === 'CLUBE' || key === 'ASSOCIACAO') && !hasClubType
                 "
@@ -905,7 +909,7 @@ async function savePhoto(data: string) {
             }}
           </button>
         </fieldset>
-      </form>
+      </ValidatedForm>
       <button
         v-if="action === 'activate'"
         type="button"

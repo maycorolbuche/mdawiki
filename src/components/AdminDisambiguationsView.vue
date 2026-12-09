@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ValidatedForm from "./ValidatedForm.vue";
 import { inject, onMounted, ref } from 'vue'
 import type { SessionClient } from '../services/session'
 
@@ -61,7 +62,7 @@ onMounted(load)
   <p><RouterLink to="/a">Voltar à administração</RouterLink></p>
   <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
   <p v-if="success" class="alert alert-success" role="status">{{ success }}</p>
-  <form class="mb-4" @submit.prevent="save">
+  <ValidatedForm class="mb-4" @submit="save">
     <h2>{{ id === null ? 'Nova desambiguação' : 'Editar desambiguação' }}</h2>
     <fieldset :disabled="busy">
       <div class="mb-3">
@@ -81,7 +82,7 @@ onMounted(load)
         <button v-if="id !== null" class="btn btn-outline-secondary" type="button" @click="edit()">Cancelar</button>
       </div>
     </fieldset>
-  </form>
+  </ValidatedForm>
   <p v-if="busy" role="status">Processando…</p>
   <p v-else-if="!groups.length && !error">Nenhuma desambiguação cadastrada.</p>
   <div v-if="groups.length" class="table-responsive">

@@ -447,6 +447,33 @@ test("anonymous editor offers login without returning or showing source", async 
   await expect(page.locator(".wiki-editor")).toHaveCount(0);
 });
 
+test("password change shows a Bootstrap alert and focuses the invalid field", async ({ page }) => {
+  let submitted = false;
+  await mock(page, (path, method) => {
+    if (path === "/profile/password" && method === "POST") {
+      submitted = true;
+      return { message: "Senha alterada." };
+    }
+    return {};
+  }, true);
+  await page.goto("/p/alterar-senha/");
+  const currentPassword = page.getByLabel("Senha atual");
+  const alert = page.getByRole("alert");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(alert).toHaveClass(/alert-warning/);
+  await expect(alert).toHaveText("Preencha o campo “Senha atual”.");
+  await expect(currentPassword).toBeFocused();
+  await expect(currentPassword).toHaveAccessibleDescription("Preencha o campo “Senha atual”.");
+  expect(submitted).toBe(false);
+  await currentPassword.fill("senha-antiga");
+  await expect(alert).toHaveCount(0);
+  await page.getByLabel("Nova senha").fill("Nova123!");
+  await page.getByLabel("Confirme a senha").fill("Nova123!");
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Senha alterada.");
+  expect(submitted).toBe(true);
+});
+
 test("profile saves account fields through API and administration denies ordinary users", async ({
   page,
 }) => {

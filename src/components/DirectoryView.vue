@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ValidatedForm from "./ValidatedForm.vue";
 import { clubTypes } from "../services/club-types";
 import SearchHighlight from './SearchHighlight.vue'
 import ImageGalleryDetails from './ImageGalleryDetails.vue'
@@ -67,8 +68,8 @@ async function rebuild(row: any) { busy.value = true; error.value = ''; try { aw
   <section class="card article-card"><div class="article-body">
     <h1>{{ title }}</h1><p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p><p v-if="busy" role="status">Carregando…</p>
     <RouterLink v-if="loginRequired" :to="{ path: '/p/login', query: { redirect: route.fullPath } }">Fazer login para continuar</RouterLink>
-    <form v-if="mode === 'search'" class="input-group mb-4" @submit.prevent="search"><input v-model="term" class="form-control" type="search" aria-label="Termo da busca" maxlength="100" required><button class="btn btn-primary">Pesquisar</button></form>
-    <form v-if="mode === 'create'" class="account-fields" @submit.prevent="createPage"><label>Título da nova página<input v-model="term" class="form-control" maxlength="250" required></label><button class="btn btn-primary">Abrir editor</button></form>
+    <ValidatedForm v-if="mode === 'search'" class="mb-4" @submit="search"><div class="input-group"><input v-model="term" class="form-control" type="search" aria-label="Termo da busca" maxlength="100" required><button class="btn btn-primary">Pesquisar</button></div></ValidatedForm>
+    <ValidatedForm v-if="mode === 'create'" class="account-fields" @submit="createPage"><label>Título da nova página<input v-model="term" class="form-control" maxlength="250" required></label><button class="btn btn-primary">Abrir editor</button></ValidatedForm>
     <ul v-if="mode === 'list-index'" class="article-list">
       <li v-for="list in publicLists" :key="list.slug"><RouterLink :to="`/l/${list.slug}`">{{ list.title }}</RouterLink></li>
     </ul>

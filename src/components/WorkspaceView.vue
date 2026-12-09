@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ValidatedForm from "./ValidatedForm.vue";
 import PlusBadge from "./PlusBadge.vue";
 import { formatRevisionDate } from "../services/revision-date";
 import {
@@ -591,7 +592,7 @@ async function removeImage() {
           >Fazer login para continuar</RouterLink
         >
         <template v-if="loaded && !loading && !loginRequired">
-          <form v-if="!historyMode" id="frm_edit" @submit.prevent="save">
+          <ValidatedForm v-if="!historyMode" id="frm_edit" @submit="save">
             <label v-if="!media" class="form-label d-block mb-3">
               Título da página
               <input
@@ -680,7 +681,7 @@ async function removeImage() {
                 </button>
               </div>
             </template>
-          </form>
+          </ValidatedForm>
           <template v-else>
             <p v-if="!revisions.length">Ainda não há revisões registradas.</p>
             <div class="table-responsive">
@@ -875,7 +876,7 @@ async function removeImage() {
     @close="closeModal"
   >
     <template v-if="modal === 'ai'">
-      <form class="d-grid gap-3" @submit.prevent="suggestWithAi">
+      <ValidatedForm class="d-grid gap-3" @submit="suggestWithAi">
         <div>
           <label class="form-label" for="ai-prompt">O que a IA deve fazer?</label>
           <textarea
@@ -896,7 +897,7 @@ async function removeImage() {
         <div>
           <button class="btn btn-primary" :disabled="aiBusy || !aiAvailable || !aiPrompt.trim()">Gerar sugestão</button>
         </div>
-      </form>
+      </ValidatedForm>
       <p v-if="aiBusy" class="mt-3" role="status">Gerando sugestão…</p>
       <p v-if="aiError" class="alert alert-danger mt-3" role="alert">{{ aiError }}</p>
       <template v-if="aiSuggestion">
