@@ -1359,3 +1359,29 @@ test("ordinary users cannot load the administration statistics", async ({ page }
   await expect(page.locator(".statistics-list")).toHaveCount(0);
   expect(requested).toBe(false);
 });
+
+test("administrators confirm before removing missing page references", async ({ page }) => {
+  let removed = false;
+  await mock(page, (path, method, data) => {
+    if (path !== "/admin/non-existent-pages") return {};
+    if (method === "POST") {
+      expect(data).toEqual({ href: "/alvo-ausente" });
+      removed = true;
+      return { updated_pages: 2 };
+    }
+    return {
+      items: removed ? [] : [{ id: "/alvo-ausente", slug: "Alvo-ausente", title: "Alvo ausente", reference_count: 3 }],
+      total: removed ? 0 : 1, page: 1, page_size: 30,
+    };
+  }, true, { ...user, NIVEL: 5, role: "admin" } as typeof user & { role: string });
+  await page.goto("/a/non-existent-pages/");
+  const remove = page.getByRole("button", { name: "Remover referências a Alvo ausente" });
+  const dialog = page.getByRole("dialog", { name: "Remover referências" });
+  await remove.click();
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  expect(removed).toBe(false);
+  await remove.click();
+  await dialog.getByRole("button", { name: "Remover referências", exact: true }).click();
+  await expect(page.getByText("Referências removidas de 2 páginas.")).toBeVisible();
+  await expect(remove).toHaveCount(0);
+});
