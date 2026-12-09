@@ -65,3 +65,11 @@ test('external article links open in a new tab and show the external-link icon',
   assert.ok(html.includes('<a href="/Outra">Interno</a>'))
   assert.equal(cleanArticle(html), html)
 })
+
+test('Markdown task lists preserve disabled checkboxes and strikethrough', () => {
+  const html = cleanArticle('<ul><li><input type="checkbox" disabled checked> <del>Concluído</del></li>'
+    + '<li><input type="text" disabled><input type="checkbox"> Pendente</li></ul>')
+  assert.match(html, /<input type="checkbox" disabled="" checked="">/)
+  assert.match(html, /<del>Concluído<\/del>/)
+  assert.equal((html.match(/<input/g) ?? []).length, 1)
+})

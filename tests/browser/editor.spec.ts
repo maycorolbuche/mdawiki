@@ -312,6 +312,7 @@ test("Markdown editor indents alphabetical requirements and sends the format to 
   const editor = page.getByLabel("Código Markdown");
   await expect(editor).toBeVisible();
   await editor.press("Control+End");
+  await page.getByRole("group", { name: "Formatação Markdown" }).getByLabel("Listas", { exact: true }).click();
   await page.getByRole("button", { name: "Lista alfabética" }).click();
   await page.keyboard.insertText("Subitem");
   await editor.press("Enter");
@@ -322,6 +323,50 @@ test("Markdown editor indents alphabetical requirements and sends the format to 
     format: "markdown",
     source: "1. Primeiro\n2. Segundo\n   a. Subitem\n   b. Próximo",
   });
+});
+
+test("Markdown toolbar inserts links and galleries through dialogs without saving the article", async ({ page }) => {
+  const writes = await setup(page, { format: "markdown", source: "Acampamento" });
+  await page.goto("/Teste/editar");
+  const editor = page.getByLabel("Código Markdown");
+  await editor.press("Control+End");
+  await page.getByRole("button", { name: "Negrito", exact: true }).click();
+  await page.keyboard.insertText("Texto");
+  await expect(editor).toHaveText("Acampamento**Texto**");
+  await page.getByRole("button", { name: "Desfazer", exact: true }).click();
+  await page.getByRole("button", { name: "Refazer", exact: true }).click();
+  await expect(editor).toHaveText("Acampamento**Texto**");
+  await editor.fill("Acampamento");
+  await editor.press("Control+a");
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+  const linkDialog = page.getByRole("dialog", { name: "Inserir link" });
+  await expect(linkDialog.getByLabel("Página ou endereço")).toBeFocused();
+  await linkDialog.getByLabel("Página ou endereço").fill("/Acampamento");
+  await linkDialog.getByRole("button", { name: "Inserir", exact: true }).click();
+  await expect(linkDialog).toHaveCount(0);
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveText("[Acampamento](/Acampamento)");
+
+  await page.getByLabel("Inserir", { exact: true }).click();
+  await page.getByRole("button", { name: "Galeria", exact: true }).click();
+  const galleryDialog = page.getByRole("dialog", { name: "Inserir galeria" });
+  const first = galleryDialog.getByRole("group", { name: "Imagem 1" });
+  await first.getByLabel("Nome da imagem").fill("Barraca");
+  await first.getByLabel("Legenda").fill("Barraca");
+  await first.getByLabel("Destino do clique").fill("/Acampamento");
+  await galleryDialog.getByRole("button", { name: "Adicionar imagem" }).click();
+  await galleryDialog.getByRole("group", { name: "Imagem 2" }).getByLabel("Nome da imagem").fill("/i/Mochila");
+  await galleryDialog.getByRole("button", { name: "Inserir", exact: true }).click();
+  await expect(galleryDialog).toHaveCount(0);
+  await expect(editor).toBeFocused();
+  expect(writes).toHaveLength(0);
+
+  await page.getByLabel("Layout", { exact: true }).click();
+  await page.getByRole("button", { name: "Centralizar", exact: true }).click();
+  await page.getByRole("button", { name: "Salvar", exact: true }).click();
+  await expect.poll(() => writes.length).toBe(1);
+  expect(writes[0]?.body.source).toContain(":::galeria\n[![Barraca](/i/Barraca)Barraca](/Acampamento)\n![");
+  expect(writes[0]?.body.source).toContain(":::alinhamento{lado=centro}\nTexto\n:::");
 });
 
 test("Markdown editor continues alphabetical markers after z", async ({ page }) => {

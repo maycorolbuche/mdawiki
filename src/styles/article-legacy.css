@@ -4,6 +4,10 @@
   list-style-type: square;
 }
 
+.wiki-content li:has(> input[type="checkbox"]:first-child, > p:first-child > input[type="checkbox"]:first-child) {
+  list-style: none;
+}
+
 .wiki-content :is(ol, ul)>li::marker {
   font-weight: 700;
 }

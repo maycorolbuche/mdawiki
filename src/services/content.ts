@@ -5,9 +5,9 @@ const tags = [
   'address', 'article', 'aside', 'footer', 'header', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hgroup', 'main', 'nav', 'section',
   'blockquote', 'dd', 'div', 'dl', 'dt', 'figcaption', 'figure', 'hr', 'li', 'menu', 'ol', 'p', 'pre', 'ul',
   'a', 'abbr', 'b', 'bdi', 'bdo', 'br', 'cite', 'code', 'data', 'dfn', 'em', 'i', 'kbd', 'mark', 'q', 'rb', 'rp', 'rt', 'rtc', 'ruby',
-  's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'wbr',
+  'del', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'var', 'wbr',
   'caption', 'col', 'colgroup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'img', 'video', 'source',
-  'iframe',
+  'iframe', 'input',
 ]
 const globalAttributes = ['class', 'id', 'name', 'style']
 const attributes: Record<string, string[]> = {
@@ -16,6 +16,7 @@ const attributes: Record<string, string[]> = {
   td: ['colspan', 'rowspan'], th: ['colspan', 'rowspan', 'scope'],
   ol: ['start', 'type'], video: ['src', 'controls', 'poster'], source: ['src', 'type'],
   table: ['width', 'cellpadding', 'cellspacing', 'border'],
+  input: ['type', 'checked', 'disabled'],
   iframe: ['src', 'width', 'height', 'allowfullscreen', 'loading', 'title'],
 }
 attributes.td!.push('width', 'height', 'align', 'valign')
@@ -78,6 +79,15 @@ DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
 
 DOMPurify.addHook('afterSanitizeAttributes', node => {
   const element = node as Element
+  if (node.nodeName.toLowerCase() === 'input') {
+    if (element.getAttribute('type') !== 'checkbox' || !element.hasAttribute('disabled') || !element.closest('li')) {
+      element.remove()
+      return
+    }
+    for (const name of element.getAttributeNames()) {
+      if (!attributes.input!.includes(name)) element.removeAttribute(name)
+    }
+  }
   if (node.nodeName.toLowerCase() === 'iframe') {
     if (!/^https:\/\/(?:www\.)?youtube(?:-nocookie)?\.com\/embed\/[\w-]{11}(?:\?[\w&=;%-]*)?$/.test(element.getAttribute('src') || '')) { element.remove(); return }
     element.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation')
