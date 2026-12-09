@@ -606,6 +606,30 @@ test("profile saves account fields through API and administration denies ordinar
   await expect(page.locator("tbody tr")).toHaveCount(0);
 });
 
+test("published article editor and history open directly without hydration errors", async ({ page, request }) => {
+  const path = "/Especialidade_de_C%C3%A3es";
+  for (const action of ["editar", "historico"]) {
+    const response = await request.get(`${path}/${action}/`);
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    expect(html).toContain("noindex,follow");
+    expect(html).not.toContain("Conteúdo publicado na build.");
+    expect(html).not.toContain("csrf_token");
+  }
+  const mismatches: string[] = [];
+  page.on("console", message => { if (/hydration.*mismatch/i.test(message.text())) mismatches.push(message.text()); });
+  await mock(page, endpoint => {
+    if (endpoint.endsWith("/editor")) return { title: "Especialidade de Cães", source: "Rascunho", base_version: "v1" };
+    if (endpoint.endsWith("/history")) return { title: "Especialidade de Cães", revisions: [] };
+    return {};
+  }, true);
+  expect((await page.goto(`${path}/editar`))?.status()).toBe(200);
+  await expect(page.getByLabel("Código Markdown")).toHaveText("Rascunho");
+  expect((await page.goto(`${path}/historico`))?.status()).toBe(200);
+  await expect(page.getByText("Ainda não há revisões registradas.")).toBeVisible();
+  expect(mismatches).toEqual([]);
+});
+
 test("editor toolbar previews unsaved source in a modal without saving and fits mobile", async ({
   page,
 }) => {

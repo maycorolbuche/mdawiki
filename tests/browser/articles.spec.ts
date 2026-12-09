@@ -20,11 +20,14 @@ test('snapshot updates immediately from API and strips executable HTML', async (
 })
 
 test('new article loads through HTTP 404 without redirecting away from original path', async ({ page }) => {
+  const mismatches: string[] = []
+  page.on('console', message => { if (/hydration.*mismatch/i.test(message.text())) mismatches.push(message.text()) })
   await page.route('http://127.0.0.1:8080/**', route => route.fulfill({ headers: { 'access-control-allow-origin': 'http://127.0.0.1:4173' }, json: { data: { ...article, slug: 'Novo_artigo', title: 'Novo artigo' } } }))
   const response = await page.goto('/Novo_artigo/')
   expect(response?.status()).toBe(404)
   await expect(page.getByRole('heading', { name: 'Novo artigo' })).toBeVisible()
   expect(page.url()).toContain('/Novo_artigo/')
+  expect(mismatches).toEqual([])
 })
 
 test('API 404 removes stale snapshot, but 503 preserves it with retry', async ({ page }) => {

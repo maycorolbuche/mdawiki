@@ -18,11 +18,13 @@ const defaults: Snapshot = {
   siteUrl: import.meta.env.VITE_SITE_URL || publicConfig.siteUrl, basePath: import.meta.env.BASE_URL,
 }
 let snapshot = defaults
+const root = document.getElementById('app')!
 const payload = document.getElementById('page-data')?.textContent
-if (payload && !payload.includes('<!--page-data-->')) snapshot = JSON.parse(payload)
-const { app, router, session } = createApplication(snapshot, false, Boolean(payload && !payload.includes('<!--page-data-->')))
+const hasSnapshot = payload && !payload.includes('<!--page-data-->')
+if (hasSnapshot) snapshot = JSON.parse(payload)
+const { app, router, session } = createApplication(snapshot, false, Boolean(hasSnapshot && !root.hasAttribute('data-client-only')))
 await router.isReady()
-app.mount('#app')
+app.mount(root)
 
 
 

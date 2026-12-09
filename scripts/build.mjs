@@ -36,14 +36,16 @@ await build({ build: { ssr: 'src/entry-server.ts', outDir: '.ssr', emptyOutDir: 
 const { render } = await import(pathToFileURL(resolve('.ssr/entry-server.js')).href)
 const template = await readFile('dist/index.html', 'utf8')
 const common = { pages: [], apiBaseUrl, siteUrl, basePath }
-async function document(path, page, fallback = false) {
+async function document(path, page, noIndex = false, clientOnly = false) {
   const snapshot = { ...common, page }
-  const html = await render(path, snapshot)
-  return template.replace('<!--page-head-->', () => head(page, siteUrl, fallback))
+  const html = path ? await render(path, snapshot) : ''
+  const shell = clientOnly ? template.replace('<div id="app">', '<div id="app" data-client-only>') : template
+  return shell.replace('<!--page-head-->', () => head(page, siteUrl, noIndex))
     .replace('<!--app-html-->', () => html).replace('<!--page-data-->', () => serialize(snapshot))
 }
 await writeFile('dist/index.html', await document('/', null))
-await writeFile('dist/404.html', await document('/__fallback__', null, true))
+await writeFile('dist/404.html', await document('/__fallback__', null, true, true))
+const workspaceShell = await document(null, null, true, true)
 const systemPages = JSON.parse(await readFile('config/system-pages.json', 'utf8'))
 for (const slug of new Set(Object.values(systemPages))) {
   const directory = join('dist', 'p', slug)
@@ -76,6 +78,11 @@ for (const page of pages) {
   const directory = join('dist', safeSlug(page.slug))
   await mkdir(directory, { recursive: true })
   await writeFile(join(directory, 'index.html'), await document(`/${encodeURIComponent(page.slug)}/`, page))
+  for (const route of ['editar', 'historico']) {
+    const workspace = join(directory, route)
+    await mkdir(workspace, { recursive: true })
+    await writeFile(join(workspace, 'index.html'), workspaceShell)
+  }
 }
 if (fingerprint) await writeFile(join('dist', exportMarker), fingerprint + '\n')
 await writeFile('dist/.nojekyll', '')
