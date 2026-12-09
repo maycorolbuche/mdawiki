@@ -96,7 +96,7 @@ test('account tabs share the profile header and avatar removal clears the curren
   await expect(page.getByLabel('Novo e-mail')).toBeVisible()
   await expect(avatar).toBeVisible()
   await tabs.getByRole('link', { name: 'Alterar senha' }).click()
-  await expect(page.getByLabel('Senha atual')).toBeVisible()
+  await expect(page.getByLabel('Senha atual', { exact: true })).toBeVisible()
   await expect(avatar).toBeVisible()
   await tabs.getByRole('link', { name: 'Perfil', exact: true }).click()
   await expect(page.getByLabel('Nome', { exact: true })).toHaveValue(user.NOME)

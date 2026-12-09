@@ -85,7 +85,7 @@
   max-width: 600px;
 }
 
-.account-fields label {
+.account-fields :is(label, .password-field) {
   display: grid;
   gap: 6px;
 }

@@ -123,6 +123,37 @@ test("login shows field validation above the form before submitting credentials"
   expect(attempts).toBe(1);
 });
 
+for (const [path, signedIn, fieldCount] of [
+  ["/p/login/", false, 1],
+  ["/p/cadastro/", false, 2],
+  ["/p/redefinir-senha/", false, 2],
+  ["/p/alterar-senha/", true, 3],
+] as const) {
+  test(`password visibility is independent for every field at ${path}`, async ({ page }) => {
+    await mock(page, () => ({}), signedIn);
+    await page.goto(path);
+    const toggles = page.getByRole("button", { name: /^Mostrar/ });
+    const hiddenFields = page.locator('input[type="password"]');
+    await expect(toggles).toHaveCount(fieldCount);
+    await expect(hiddenFields).toHaveCount(fieldCount);
+
+    for (let index = 0; index < fieldCount; index++) {
+      const show = toggles.nth(index);
+      const fieldId = await show.getAttribute("aria-controls");
+      const field = page.locator(`input[id="${fieldId}"]`);
+      await field.fill("Senha123!");
+      await show.click();
+      await expect(field).toHaveAttribute("type", "text");
+      await expect(field).toHaveValue("Senha123!");
+      await expect(hiddenFields).toHaveCount(fieldCount - 1);
+      await page.getByRole("button", { name: /^Ocultar/ }).click();
+      await expect(field).toHaveAttribute("type", "password");
+      await expect(field).toHaveValue("Senha123!");
+    }
+    await expect(page).toHaveURL(path);
+  });
+}
+
 test("password recovery uses the login layout and confirms the request", async ({ page }) => {
   await mock(page, (path, method, data) => {
     if (path === "/auth/forgot") {
@@ -482,7 +513,7 @@ test("password change shows a Bootstrap alert and focuses the invalid field", as
     return {};
   }, true);
   await page.goto("/p/alterar-senha/");
-  const currentPassword = page.getByLabel("Senha atual");
+  const currentPassword = page.getByLabel("Senha atual", { exact: true });
   const alert = page.getByRole("alert");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(alert).toHaveClass(/alert-warning/);
@@ -492,7 +523,7 @@ test("password change shows a Bootstrap alert and focuses the invalid field", as
   expect(submitted).toBe(false);
   await currentPassword.fill("senha-antiga");
   await expect(alert).toHaveCount(0);
-  await page.getByLabel("Nova senha").fill("Nova123!");
+  await page.getByLabel("Nova senha", { exact: true }).fill("Nova123!");
   await page.getByLabel("Confirme a senha").fill("Nova123!");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Senha alterada.");

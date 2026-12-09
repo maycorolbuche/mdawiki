@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PasswordInput from "./PasswordInput.vue";
 import ValidatedForm from "./ValidatedForm.vue";
 import PlusBadge from "./PlusBadge.vue";
 import { clubTypes } from "../services/club-types";
@@ -49,7 +50,6 @@ const plusExpiration = computed(() => {
     : "";
 });
 const base = import.meta.env.BASE_URL;
-const showPassword = ref(false);
 const sessionCheckFailed = ref(false);
 const completeProfile = ref(false);
 const authValidation = ref<{ field: string; message: string } | null>(null);
@@ -138,7 +138,6 @@ async function load() {
   closeCrop();
   photoDialog.value = false;
   loading.value = false;
-  showPassword.value = false;
   authValidation.value = null;
   Object.keys(form).forEach((k) => delete form[k]);
   error.value = "";
@@ -541,43 +540,27 @@ async function savePhoto(data: string) {
 
               <div v-if="action !== 'forgot'">
                 <label for="login-password" class="form-label">Senha</label>
-                <div class="input-group">
-                  <input
-                    id="login-password"
-                    v-model="form.password"
-                    name="password"
-                    :aria-invalid="
-                      authValidation?.field === 'login-password' || undefined
-                    "
-                    :aria-describedby="
-                      authValidation?.field === 'login-password'
-                        ? 'auth-validation'
-                        : action === 'register'
-                          ? 'auth-password-requirements'
-                          : undefined
-                    "
-                    :type="showPassword ? 'text' : 'password'"
-                    class="form-control"
-                    required
-                    maxlength="1024"
-                    :autocomplete="
-                      action === 'login' ? 'current-password' : 'new-password'
-                    "
-                  />
-                  <button
-                    type="button"
-                    class="btn login-password-toggle"
-                    :aria-label="
-                      showPassword ? 'Ocultar senha' : 'Mostrar senha'
-                    "
-                    @click="showPassword = !showPassword"
-                  >
-                    <i
-                      :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"
-                      aria-hidden="true"
-                    ></i>
-                  </button>
-                </div>
+                <PasswordInput
+                  :key="action"
+                  id="login-password"
+                  v-model="form.password"
+                  name="password"
+                  :aria-invalid="
+                    authValidation?.field === 'login-password' || undefined
+                  "
+                  :aria-describedby="
+                    authValidation?.field === 'login-password'
+                      ? 'auth-validation'
+                      : action === 'register'
+                        ? 'auth-password-requirements'
+                        : undefined
+                  "
+                  required
+                  maxlength="1024"
+                  :autocomplete="
+                    action === 'login' ? 'current-password' : 'new-password'
+                  "
+                />
                 <p
                   v-if="action === 'register'"
                   id="auth-password-requirements"
@@ -591,12 +574,11 @@ async function savePhoto(data: string) {
                 <label for="auth-password-confirmation" class="form-label"
                   >Confirme a senha</label
                 >
-                <input
+                <PasswordInput
                   id="auth-password-confirmation"
                   v-model="form.password_confirmation"
                   name="password_confirmation"
-                  type="password"
-                  class="form-control"
+                  visibility-label="confirmação da senha"
                   required
                   maxlength="1024"
                   autocomplete="new-password"
@@ -801,25 +783,29 @@ async function savePhoto(data: string) {
               :maxlength="action === 'email' ? 50 : 150"
               autocomplete="email"
           /></label>
-          <label v-if="action === 'password'"
-            >Senha atual<input
+          <div v-if="action === 'password'" class="password-field">
+            <label for="current-password">Senha atual</label>
+            <PasswordInput
+              id="current-password"
+              visibility-label="senha atual"
               v-model="form.current_password"
-              type="password"
-              class="form-control"
               required
               autocomplete="current-password"
-          /></label>
-          <label v-if="setsPassword"
-            >Nova senha<input
+            />
+          </div>
+          <div v-if="setsPassword" class="password-field">
+            <label for="new-password">Nova senha</label>
+            <PasswordInput
+              id="new-password"
+              visibility-label="nova senha"
               v-model="form.password"
-              type="password"
-              class="form-control"
               required
               minlength="6"
               aria-describedby="password-requirements"
               maxlength="1024"
               autocomplete="new-password"
-          /></label>
+            />
+          </div>
           <p
             v-if="setsPassword"
             id="password-requirements"
@@ -827,16 +813,18 @@ async function savePhoto(data: string) {
           >
             {{ passwordRequirements }}
           </p>
-          <label v-if="setsPassword"
-            >Confirme a senha<input
+          <div v-if="setsPassword" class="password-field">
+            <label for="confirm-password">Confirme a senha</label>
+            <PasswordInput
+              id="confirm-password"
+              visibility-label="confirmação da senha"
               v-model="form.password_confirmation"
-              type="password"
-              class="form-control"
               required
               minlength="6"
               maxlength="1024"
               autocomplete="new-password"
-          /></label>
+            />
+          </div>
           <label v-if="action === 'activate'"
             >E-mail do cadastro<input
               v-model="form.email"
@@ -1197,19 +1185,8 @@ async function savePhoto(data: string) {
   font-weight: 650;
 }
 
-.login-fields .form-control,
-.login-password-toggle {
+.login-fields .form-control {
   min-height: 3rem;
-}
-
-.login-password-toggle {
-  --bs-btn-color: #514665;
-  --bs-btn-bg: #f8f5fb;
-  --bs-btn-border-color: var(--bs-border-color);
-  --bs-btn-hover-color: #33224c;
-  --bs-btn-hover-bg: #ede5f5;
-  --bs-btn-hover-border-color: #a69ab3;
-  min-width: 3rem;
 }
 
 .login-options {
