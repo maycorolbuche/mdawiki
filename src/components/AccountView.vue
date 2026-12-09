@@ -51,6 +51,7 @@ const plusExpiration = computed(() => {
 const base = import.meta.env.BASE_URL;
 const showPassword = ref(false);
 const sessionCheckFailed = ref(false);
+const completeProfile = ref(false);
 const authValidation = ref<{ field: string; message: string } | null>(null);
 const action = computed(() => String(route.meta.action));
 const setsPassword = computed(() =>
@@ -143,6 +144,7 @@ async function load() {
   error.value = "";
   message.value = "";
   loginRequired.value = false;
+  completeProfile.value = false;
   form.email = String(route.query.email || "");
   form.token = String(route.query.token || "");
   form.code = String(route.query.code || "");
@@ -175,6 +177,11 @@ async function load() {
       Object.assign(form, profile);
       form.TIPO_CLUBE = profile.TIPO_CLUBE ?? "";
       api.state.user.photo = profile.photo ?? undefined;
+      if (window.history.state?.firstLogin === true) {
+        completeProfile.value = true;
+        const { firstLogin, ...state } = window.history.state;
+        window.history.replaceState(state, "");
+      }
     }
   } catch (e) {
     if (currentLoad !== accountLoad) return;
@@ -285,10 +292,13 @@ async function submit() {
       });
       return;
     }
+    if (submittedAction === "profile") completeProfile.value = false;
     message.value = result.message || "Dados salvos.";
     if (action.value === "login") {
       await router.replace(
-        loginDestination(router, route.query.redirect) ?? "/",
+        result.first_login === true
+          ? { path: "/p/perfil", state: { firstLogin: true } }
+          : loginDestination(router, route.query.redirect) ?? "/",
       );
     }
     if (action.value === "activate") {
@@ -721,6 +731,7 @@ async function savePhoto(data: string) {
     <div class="article-body">
       <h1 v-if="!accountHeader">{{ titles[action] }}</h1>
       <h2 v-else class="article-title mb-3">{{ titles[action] }}</h2>
+      <p v-if="completeProfile" class="alert alert-info" role="status">Complete seus dados.</p>
       <p v-if="loading" role="status">Carregando…</p>
       <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
       <p v-if="message" class="alert alert-success" role="status">

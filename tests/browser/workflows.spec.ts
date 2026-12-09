@@ -179,7 +179,7 @@ test("registration opens activation with the signup email and an empty code", as
   await expect(code).toBeFocused();
 });
 
-test("activation shows success and login without an origin opens home", async ({
+test("activation shows success and first login opens the profile", async ({
   page,
 }) => {
   await mock(page, (path) => {
@@ -197,15 +197,15 @@ test("activation shows success and login without an origin opens home", async ({
   await page.getByLabel("E-mail", { exact: true }).fill(user.EMAIL);
   await page.getByLabel("Senha", { exact: true }).fill("abc123");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page).toHaveURL("/");
+  await expect(page).toHaveURL("/p/perfil");
 });
 
-test("header login returns to the previous page with its query, even on first login", async ({
+test("header login returns to the previous page with its query after the first login", async ({
   page,
 }) => {
   await mock(page, (path) => {
     if (path === "/auth/login")
-      return { user, csrf_token: "csrf-rotated", first_login: true };
+      return { user, csrf_token: "csrf-rotated", first_login: false };
     return { items: [] };
   });
   await page.goto("/p/busca/?q=Teste");
@@ -219,6 +219,31 @@ test("header login returns to the previous page with its query, even on first lo
   await page.getByLabel("Senha", { exact: true }).fill("valid-password");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page).toHaveURL("/p/busca/?q=Teste");
+});
+
+test("first login opens the profile and shows a one-time prompt", async ({ page }) => {
+  let signedIn = false;
+  await mock(page, (path) => {
+    if (path === "/auth/login") {
+      signedIn = true;
+      return { user, csrf_token: "csrf-rotated", first_login: true };
+    }
+    if (path === "/profile") return user;
+    return {};
+  });
+  await page.route("**/v1/auth/session", async (route) => {
+    if (!signedIn) return route.fallback();
+    return route.fulfill({ headers, json: { data: { user, csrf_token: "csrf-rotated" } } });
+  });
+  await page.goto("/p/login/?redirect=/Teste");
+  await page.getByLabel("E-mail", { exact: true }).fill(user.EMAIL);
+  await page.getByLabel("Senha", { exact: true }).fill("valid-password");
+  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await expect(page).toHaveURL("/p/perfil");
+  await expect(page.getByRole("status").filter({ hasText: "Complete seus dados." })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Nome de Exibição")).toBeVisible();
+  await expect(page.getByText("Complete seus dados.")).toHaveCount(0);
 });
 
 test("login opens the new editor and saves through API with rotated CSRF", async ({
