@@ -26,6 +26,7 @@ const accountTabs = [
   { action: "profile", path: "/p/perfil", label: "Perfil" },
   { action: "email", path: "/p/alterar-email", label: "Alterar e-mail" },
   { action: "password", path: "/p/alterar-senha", label: "Alterar senha" },
+  { action: "plus", path: "/p/plus", label: "MDAWiki Plus" },
 ];
 function closeCrop() {
   if (cropSource.value) URL.revokeObjectURL(cropSource.value);
@@ -64,6 +65,7 @@ const titles: Record<string, string> = {
   profile: "Meu perfil",
   password: "Alterar senha",
   email: "Alterar e-mail",
+  plus: "MDAWiki Plus",
 };
 const activationCode = ref<HTMLInputElement | null>(null);
 const form = reactive<Record<string, any>>({}),
@@ -84,7 +86,7 @@ const personal = [
 ] as const;
 const hasClubType = computed(() => clubTypes.some(([value]) => value === form.TIPO_CLUBE));
 const protectedAction = computed(() =>
-  ["profile", "password", "email"].includes(action.value),
+  ["profile", "password", "email", "plus"].includes(action.value),
 );
 const accountHeader = computed(() => protectedAction.value && api.state.confirmed ? api.state.user : null);
 const publicProfilePath = computed(() => {
@@ -620,23 +622,34 @@ async function savePhoto(data: string) {
         Confira seu e-mail e informe o código de 6 dígitos. Você também pode
         abrir esta tela pelo link enviado.
       </p>
-      <section
-        v-if="
-          action === 'profile' &&
-          !loading &&
-          api.state.user &&
-          api.state.confirmed
-        "
-        class="mb-3"
-        aria-labelledby="profile-plus"
-      >
-        <h2 id="profile-plus" class="h5">MDAWiki Plus</h2>
-        <p v-if="api.state.plus?.active">
-          Ativo até {{ plusExpiration }} (horário de Brasília).
-        </p>
-        <p v-else>Sem plano ativo.</p>
-      </section>
-      <form v-if="!loading && !loginRequired && (!protectedAction || accountHeader)" @submit.prevent="submit">
+      <template v-if="action === 'plus'">
+        <div v-if="!loading && accountHeader" class="row g-3">
+          <section class="col-12 col-lg-6" aria-labelledby="plus-subscription">
+            <div class="card h-100">
+              <div class="card-body">
+                <h3 id="plus-subscription" class="h5 card-title">Seu plano</h3>
+                <p v-if="api.state.plus?.active" class="mb-0">
+                  <span class="badge text-bg-success">Ativo</span>
+                  <span v-if="plusExpiration" class="d-block mt-2">
+                    Vigência até {{ plusExpiration }} (horário de Brasília).
+                  </span>
+                </p>
+                <p v-else class="mb-0">Sem plano ativo.</p>
+              </div>
+            </div>
+          </section>
+          <section class="col-12 col-lg-6" aria-labelledby="plus-purchase">
+            <div class="card h-100">
+              <div class="card-body">
+                <h3 id="plus-purchase" class="h5 card-title">Contratar o Plus</h3>
+                <p>Use a MDAWiki sem anúncios com o plano Plus.</p>
+                <p class="mb-0">A contratação online ainda não está disponível.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </template>
+      <form v-else-if="!loading && !loginRequired && (!protectedAction || accountHeader)" @submit.prevent="submit">
         <fieldset :disabled="busy" class="account-fields" :class="{ 'account-profile-fields': action === 'profile' }">
           <label
             v-if="['reset', 'email'].includes(action)"

@@ -21,7 +21,7 @@ export function createApplication(snapshot: Snapshot, server = false, hydrate = 
     routes: encodedRoutes([
       { path: '/', alias: '/p/inicio', component: HomeView },
       ...[
-        ['login','login'],['cadastro','register'],['esqueci-minha-senha','forgot'],['redefinir-senha','reset'],['ativar-conta','activate'],['perfil','profile'],['alterar-senha','password'],['alterar-email','email'],
+        ['login','login'],['cadastro','register'],['esqueci-minha-senha','forgot'],['redefinir-senha','reset'],['ativar-conta','activate'],['perfil','profile'],['alterar-senha','password'],['alterar-email','email'],['plus','plus'],
       ].map(([path, action]) => ({
         path: `/p/${path}/:extra?`,
         component: AccountView,
