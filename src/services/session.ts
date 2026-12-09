@@ -8,7 +8,7 @@ export interface PlusStatus {
   expires_at: string | null
   refresh_after_seconds: number | null
 }
-export interface User { ID: number; NOME: string; APELIDO: string; EMAIL: string; NIVEL: number; role?: UserRole; photo?: string; [key: string]: unknown }
+export interface User { ID: number; PUBLIC_ID?: string | null; NOME: string; APELIDO: string; EMAIL: string; NIVEL: number; role?: UserRole; photo?: string; [key: string]: unknown }
 export function userRole(user: User | null): UserRole | null {
   if (!user) return null
   return user.role ?? (Number(user.NIVEL) === 5 ? 'admin' : Number(user.NIVEL) === 0 ? 'reader' : 'user')

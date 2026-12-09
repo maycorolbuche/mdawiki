@@ -84,6 +84,10 @@ const protectedAction = computed(() =>
   ["profile", "password", "email"].includes(action.value),
 );
 const accountHeader = computed(() => protectedAction.value && api.state.confirmed ? api.state.user : null);
+const publicProfilePath = computed(() => {
+  const id = accountHeader.value?.PUBLIC_ID;
+  return id && /^[a-f0-9]{32}$/.test(id) ? "/u/" + id : undefined;
+});
 const avatar = computed(() => {
   const url = accountHeader.value?.photo;
   return url && url !== brokenPhoto.value ? url : undefined;
@@ -582,6 +586,9 @@ async function savePhoto(data: string) {
           <RouterLink v-for="tab in accountTabs" :key="tab.action" :to="tab.path"
             class="nav-link" :class="{ active: action === tab.action }">
             {{ tab.label }}
+          </RouterLink>
+          <RouterLink v-if="publicProfilePath" :to="publicProfilePath" class="nav-link ms-auto">
+            <i class="bi bi-person-vcard me-1" aria-hidden="true"></i>Ver perfil público
           </RouterLink>
         </nav>
       </header>
