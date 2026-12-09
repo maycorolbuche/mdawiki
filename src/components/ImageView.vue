@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlusBadge from "./PlusBadge.vue";
 import { formatRevisionDate } from "../services/revision-date";
 import { computed, inject, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -23,6 +24,7 @@ interface ImageDetails {
     url: string;
     created_at: string | null;
     author?: string | null;
+    author_plus_active?: boolean;
     author_profile_id?: string | null;
   }[];
 }
@@ -271,8 +273,8 @@ async function deleteImage() {
                 <tr v-for="version in image.history" :key="version.id">
                   <td>{{ version.id }}</td>
                   <td>
-                    <RouterLink v-if="version.author_profile_id" :to="'/u/' + version.author_profile_id">{{ version.author || "Usuário" }}</RouterLink>
-                    <span v-else>{{ version.author || "Autor desconhecido" }}</span>
+                    <RouterLink v-if="version.author_profile_id" :to="'/u/' + version.author_profile_id"><PlusBadge v-if="version.author_plus_active" />{{ version.author || "Usuário" }}</RouterLink>
+                    <span v-else><PlusBadge v-if="version.author_plus_active" />{{ version.author || "Autor desconhecido" }}</span>
                   </td>
                   <td>
                     <img

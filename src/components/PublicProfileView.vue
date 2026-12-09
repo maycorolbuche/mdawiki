@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlusBadge from "./PlusBadge.vue";
 import { clubTypes } from "../services/club-types";
 import { computed, inject, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -7,6 +8,7 @@ import { RequestError, type SessionClient } from '../services/session'
 interface PublicProfile {
   name: string | null
   display_name: string | null
+  plus_active?: boolean
   photo: string | null
   birth_date: string | null
   city: string | null
@@ -113,8 +115,8 @@ if (!import.meta.env.SSR) {
           <i class="bi bi-person-fill"></i>
         </span>
         <div>
-          <h1 class="border-0 p-0 mb-1">{{ name }}</h1>
-          <p v-if="profile.display_name && profile.display_name !== name" class="mb-0">{{ profile.display_name }}</p>
+          <h1 class="border-0 p-0 mb-1"><PlusBadge v-if="profile.plus_active && (!profile.display_name || profile.display_name === name)" />{{ name }}</h1>
+          <p v-if="profile.display_name && profile.display_name !== name" class="mb-0"><PlusBadge v-if="profile.plus_active" />{{ profile.display_name }}</p>
         </div>
       </header>
       <div v-if="details.length || profile.biography || profile.edited_pages?.length" class="article-body">

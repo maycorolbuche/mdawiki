@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlusBadge from "./PlusBadge.vue";
 import { clubTypes } from "../services/club-types";
 import {
   computed,
@@ -76,7 +77,7 @@ const form = reactive<Record<string, any>>({}),
   loginRequired = ref(false);
 const personal = [
   ["NOME", "Nome"],
-  ["APELIDO", "Apelido"],
+  ["APELIDO", "Nome de Exibição"],
   ["DATA_NASC", "Data de nascimento"],
   ["CIDADE", "Cidade"],
   ["ESTADO", "Estado"],
@@ -676,7 +677,9 @@ async function savePhoto(data: string) {
             ></span>
           </button>
           <div>
-            <h1 class="border-0 p-0 mb-1">{{ accountHeader.NOME }}</h1>
+            <h1 class="border-0 p-0 mb-1">
+              <PlusBadge v-if="api.state.plus?.active && (!accountHeader.APELIDO || accountHeader.APELIDO === accountHeader.NOME)" />{{ accountHeader.NOME }}
+            </h1>
             <p
               v-if="
                 accountHeader.APELIDO &&
@@ -684,7 +687,7 @@ async function savePhoto(data: string) {
               "
               class="mb-0"
             >
-              {{ accountHeader.APELIDO }}
+              <PlusBadge v-if="api.state.plus?.active" />{{ accountHeader.APELIDO }}
             </p>
           </div>
         </div>
@@ -866,7 +869,8 @@ async function savePhoto(data: string) {
                 v-else
                 v-model="form[key]"
                 :type="key === 'DATA_NASC' ? 'date' : 'text'"
-                :required="key === 'NOME'"
+                :required="key === 'NOME' || key === 'APELIDO'"
+                :pattern="key === 'APELIDO' ? '.*\\S.*' : undefined"
                 :disabled="
                   (key === 'CLUBE' || key === 'ASSOCIACAO') && !hasClubType
                 "

@@ -15,7 +15,7 @@ const title = computed(() => (route.meta.title || ({ 'list-index': 'Listas', sea
 const missingLinks = computed(() => ['imagens_inexistentes', 'links_inexistentes'].includes(type.value))
 const failedThumbnails = ref(new Set<string>())
 const filters = ref<Record<string, string>>({})
-const userFields = [['NOME','Nome'],['APELIDO','Apelido'],['EMAIL','E-mail'],['CIDADE','Cidade'],['ESTADO','Estado'],['CLUBE','Clube'],['ASSOCIACAO','Associação'],['TIPO_CLUBE','Tipo de clube'],['ATIVO','Ativo'],['HAS_PHOTO','Tem foto']] as const
+const userFields = [['NOME','Nome'],['APELIDO','Nome de Exibição'],['EMAIL','E-mail'],['CIDADE','Cidade'],['ESTADO','Estado'],['CLUBE','Clube'],['ASSOCIACAO','Associação'],['TIPO_CLUBE','Tipo de clube'],['ATIVO','Ativo'],['HAS_PHOTO','Tem foto']] as const
 let generation = 0
 async function load(append = false) {
   const current = ++generation; busy.value = true; error.value = ''; loginRequired.value = false
