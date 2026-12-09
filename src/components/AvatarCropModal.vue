@@ -50,7 +50,7 @@ async function confirm() {
 </script>
 
 <template>
-  <dialog ref="dialog" class="avatar-crop-dialog" aria-labelledby="avatar-crop-title" aria-describedby="avatar-crop-help" @cancel.prevent="close">
+  <dialog ref="dialog" class="native-dialog avatar-crop-dialog" aria-labelledby="avatar-crop-title" aria-describedby="avatar-crop-help" @cancel.prevent="close">
     <div class="modal-content">
       <div class="modal-header"><h2 id="avatar-crop-title" class="modal-title fs-5">Recortar foto de perfil</h2><button type="button" class="btn-close" aria-label="Fechar recorte" :disabled="busy || working" @click="close" /></div>
       <div class="modal-body">
@@ -58,7 +58,7 @@ async function confirm() {
         <p v-if="cropError || error" class="alert alert-danger" role="alert">{{ cropError || error }}</p>
         <div ref="container" class="avatar-crop-container" :aria-busy="!ready" />
         <p v-if="!ready && !cropError" role="status">Carregando imagem…</p>
-        <div class="crop-tools" role="group" aria-label="Ajustar recorte">
+        <div class="crop-tools d-flex flex-wrap gap-2" role="group" aria-label="Ajustar recorte">
           <button type="button" class="btn btn-outline-secondary" aria-label="Ampliar imagem" :disabled="!ready || busy || working" @click="zoom(.1)"><i class="bi bi-zoom-in" aria-hidden="true" /></button>
           <button type="button" class="btn btn-outline-secondary" aria-label="Reduzir imagem" :disabled="!ready || busy || working" @click="zoom(-.1)"><i class="bi bi-zoom-out" aria-hidden="true" /></button>
           <button type="button" class="btn btn-outline-secondary" :disabled="!ready || busy || working" @click="rotate"><i class="bi bi-arrow-clockwise" aria-hidden="true" /> Girar</button>
@@ -71,12 +71,14 @@ async function confirm() {
 </template>
 
 <style scoped>
-.avatar-crop-dialog { width: min(760px, calc(100vw - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 8px; color: #555; overflow-y: auto; }
-.avatar-crop-dialog::backdrop { background: #0009; }
+.avatar-crop-dialog {
+  --bs-modal-width: 760px;
+  --wiki-dialog-radius: 8px;
+  --bs-modal-padding: 16px;
+  color: #555;
+}
 .avatar-crop-container { height: min(420px, 48dvh); min-height: 180px; background: #222; }
 .avatar-crop-container :deep(cropper-canvas) { height: 100%; width: 100%; }
-.crop-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.modal-header, .modal-footer { padding: 16px; }
-.modal-body { padding: 16px; }
+.crop-tools { margin-top: 12px; }
 @media(max-width:575px) { .modal-footer .btn { flex: 1; } }
 </style>

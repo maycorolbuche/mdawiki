@@ -675,12 +675,12 @@ async function savePhoto(data: string) {
               v-if="avatar"
               :src="avatar"
               alt="Sua foto"
-              class="profile-avatar profile-photo"
+              class="profile-avatar profile-photo rounded-circle object-fit-cover"
               @error="brokenPhoto = avatar || ''"
             />
             <span
               v-else
-              class="profile-avatar d-inline-grid place-avatar"
+              class="profile-avatar d-inline-grid place-avatar rounded-circle"
               aria-hidden="true"
             >
               <i class="bi bi-person-fill"></i>
@@ -960,11 +960,11 @@ async function savePhoto(data: string) {
         v-if="avatar"
         :src="avatar"
         alt="Sua foto"
-        class="profile-avatar account-photo-preview"
+        class="profile-avatar account-photo-preview rounded-circle object-fit-cover"
       />
       <span
         v-else
-        class="profile-avatar account-photo-preview d-inline-grid place-avatar"
+        class="profile-avatar account-photo-preview d-inline-grid place-avatar rounded-circle"
         aria-hidden="true"
       >
         <i class="bi bi-person-fill"></i>
@@ -1084,7 +1084,7 @@ async function savePhoto(data: string) {
 }
 
 .account-photo-dialog {
-  width: min(30rem, calc(100vw - 24px));
+  --bs-modal-width: 30rem;
 }
 
 .account-photo-preview {

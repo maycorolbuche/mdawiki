@@ -109,9 +109,9 @@ if (!import.meta.env.SSR) {
     </div>
     <template v-else-if="profile">
       <header class="profile-header d-flex align-items-center gap-4 flex-wrap">
-        <img v-if="profile.photo" :key="profile.photo" :src="profile.photo" alt="" class="profile-avatar" width="104" height="104"
+        <img v-if="profile.photo" :key="profile.photo" :src="profile.photo" alt="" class="profile-avatar rounded-circle object-fit-cover" width="104" height="104"
           @error="profile.photo = null" />
-        <span v-else class="profile-avatar d-inline-grid place-avatar" aria-hidden="true">
+        <span v-else class="profile-avatar d-inline-grid place-avatar rounded-circle" aria-hidden="true">
           <i class="bi bi-person-fill"></i>
         </span>
         <div>

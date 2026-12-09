@@ -7,9 +7,9 @@ watch(() => props.photo, () => { failed.value = false })
 </script>
 
 <template>
-  <img class="history-author-avatar" :src="photo && !failed ? photo : fallback" alt="" width="32" height="32" loading="lazy" @error="failed = true">
+  <img class="history-author-avatar rounded-circle object-fit-cover" :src="photo && !failed ? photo : fallback" alt="" width="32" height="32" loading="lazy" @error="failed = true">
 </template>
 
 <style scoped>
-.history-author-avatar { width: 32px; height: 32px; flex: 0 0 32px; border-radius: 50%; object-fit: cover; }
+.history-author-avatar { width: 32px; height: 32px; flex: 0 0 32px; }
 </style>

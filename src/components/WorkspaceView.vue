@@ -724,7 +724,7 @@ async function removeImage() {
                     </td>
                     <td>{{ r.id }}</td>
                     <td>
-                      <span class="history-author">
+                      <span class="history-author d-inline-flex align-items-center text-nowrap">
                         <AuthorAvatar :photo="r.author_photo" />
                         <RouterLink
                           v-if="r.author_profile_id"
@@ -778,7 +778,7 @@ async function removeImage() {
                     </td>
                     <td>{{ formatRevisionDate(r.created_at) }}</td>
                     <td>
-                      <div class="history-actions">
+                      <div class="history-actions d-inline-flex">
                         <button
                           type="button"
                           class="btn btn-sm btn-primary history-action"
@@ -1050,7 +1050,6 @@ async function removeImage() {
   background: #ffe3e3;
 }
 .history-actions {
-  display: inline-flex;
   gap: 0.375rem;
 }
 .history-action {
@@ -1062,10 +1061,7 @@ async function removeImage() {
   font-size: 1rem;
 }
 .history-author {
-  display: inline-flex;
-  align-items: center;
   gap: 12px;
-  white-space: nowrap;
 }
 </style>
 

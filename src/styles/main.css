@@ -139,8 +139,6 @@
   width: 104px;
   height: 104px;
   border: 3px solid #fff;
-  border-radius: 50%;
-  object-fit: cover;
   background: #e6edf5;
   color: #365675;
 }
@@ -563,16 +561,11 @@ summary:focus-visible {
 
 .article-card {
   width: 100%;
-  /*max-width: 850px;*/
   max-width: 100%;
   background: transparent;
   border: 0;
   margin-inline: auto;
   transition: all .24s ease;
-}
-
-.article-card.edit-page {
-  max-width: 100%;
 }
 
 .article-toolbar {
@@ -588,7 +581,6 @@ summary:focus-visible {
   border: 0;
   border-radius: 0;
   padding: 5px 10px;
-  color: #fff;
   font-size: 12px;
   line-height: 20px;
   text-decoration: none;
@@ -896,11 +888,6 @@ summary:focus-visible {
   .main-content {
     padding-left: 20px;
   }
-
-  .article-body {
-    padding-left: 20px;
-    padding-right: 20px;
-  }
 }
 
 @media (max-width: 1100px) {
@@ -960,10 +947,6 @@ summary:focus-visible {
     z-index: 30;
   }
 
-  .article-body {
-    padding: 25px 20px;
-  }
-
   .article-card h1,
   .article-card .article-title {
     font-size: 26px;
@@ -1009,10 +992,6 @@ summary:focus-visible {
   .article-toolbar {
     justify-content: flex-start;
     padding: 8px 10px;
-  }
-
-  .article-body {
-    padding: 25px 15px;
   }
 
   .article-card h1,
@@ -1076,7 +1055,6 @@ summary:focus-visible {
 
   .article-body {
     margin: 0;
-    padding: 0;
     border: 0;
     min-height: initial;
   }
@@ -1286,7 +1264,6 @@ summary:focus-visible {
   font-size: 14px;
   font-weight: 600;
   vertical-align: middle;
-  vertical-align: middle;
   text-wrap: nowrap;
 }
 
@@ -1317,6 +1294,35 @@ summary:focus-visible {
   background: #eee;
   color: #777;
   font-size: 20px;
+}
+
+.native-dialog {
+  --bs-modal-width: 1140px;
+  --wiki-dialog-radius: 6px;
+  --bs-modal-padding: 20px;
+  --bs-modal-header-padding: var(--bs-modal-padding);
+  width: min(var(--bs-modal-width), calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--wiki-dialog-radius);
+  color: inherit;
+  overflow-y: auto;
+}
+
+.native-dialog::backdrop {
+  background: #0009;
+}
+
+.native-dialog .modal-footer {
+  padding: var(--bs-modal-padding);
+}
+
+@media (max-width: 575px) {
+  .native-dialog {
+    --bs-modal-padding: 15px;
+  }
 }
 
 .alert {

@@ -20,13 +20,13 @@ onBeforeUnmount(() => {
 <template>
   <dialog
     ref="dialog"
-    class="workspace-modal"
+    class="native-dialog"
     aria-labelledby="workspace-modal-title"
     @cancel.prevent="!busy && emit('close')"
   >
     <div class="modal-content">
       <header class="modal-header">
-        <h2 id="workspace-modal-title" class="modal-title fs-5">{{ title }}</h2>
+        <h2 id="workspace-modal-title" class="modal-title fs-5 m-0">{{ title }}</h2>
         <button
           type="button"
           class="btn-close"
@@ -51,36 +51,8 @@ onBeforeUnmount(() => {
   </dialog>
 </template>
 <style scoped>
-.workspace-modal {
-  width: min(1140px, calc(100vw - 24px));
-  max-width: none;
-  max-height: calc(100dvh - 24px);
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  color: inherit;
-  overflow-y: auto;
-}
-.workspace-modal::backdrop {
-  background: #0009;
-}
-.modal-header,
-.modal-body,
-.modal-footer {
-  padding: 20px;
-}
 .modal-body {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.modal-title {
-  margin: 0;
-}
-@media (max-width: 575px) {
-  .modal-header,
-  .modal-body,
-  .modal-footer {
-    padding: 15px;
-  }
 }
 </style>
