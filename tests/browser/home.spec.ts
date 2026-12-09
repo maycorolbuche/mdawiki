@@ -43,7 +43,7 @@ test('home loads legacy panels from API and keeps internal links in SPA', async 
   await expect(page.getByRole('table')).toHaveCount(5)
   await expect(page.getByRole('link', { name: 'Conteúdo a criar', exact: true })).toHaveClass(/text-danger/)
   await expect(page.getByRole('link', { name: 'Artigo do mês', exact: true })).toHaveAttribute('href', '/M%C3%AAs/')
-  await expect(page.locator('.home-update-error')).toHaveCount(0)
+  await expect(page.locator('.alert.alert-warning')).toHaveCount(0)
   await page.screenshot({ path: 'test-results/home-desktop.png', fullPage: true })
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('.main-content')).toHaveCSS('margin-left', '0px')
@@ -86,13 +86,13 @@ test('home failure shows no preloaded items and retry loads every block', async 
   let fail = true
   await page.route('http://127.0.0.1:8080/**', route => route.fulfill({ headers, status: fail ? 503 : 200, json: fail ? { error: { message: 'Unavailable' } } : { data: home } }))
   await page.goto('/')
-  await expect(page.locator('.home-update-error')).toBeVisible()
+  await expect(page.locator('.alert.alert-warning')).toBeVisible()
   await expect(page.locator('.home-random-card')).toHaveCount(0)
   await expect(page.locator('.home-loading')).toHaveCount(0)
   fail = false
   await page.getByRole('button', { name: 'Tentar novamente' }).click()
   await expect(page.getByRole('link', { name: 'Artigo atualizado', exact: true })).toBeVisible()
-  await expect(page.locator('.home-update-error')).toHaveCount(0)
+  await expect(page.locator('.alert.alert-warning')).toHaveCount(0)
 })
 
 
@@ -114,17 +114,17 @@ test('SPA return shows cache during refresh and retains it on invalid response o
   await expect(page.getByRole('link', { name: 'Primeira página' })).toBeVisible()
   await expect(page.locator('.home-loading')).toContainText('Atualizando')
   mode = 'invalid'; release()
-  await expect(page.locator('.home-update-error')).toContainText('Exibindo os dados salvos')
+  await expect(page.locator('.alert.alert-warning')).toContainText('Exibindo os dados salvos')
   await expect(page.getByRole('link', { name: 'Artigo da semana', exact: true })).toBeVisible()
   mode = 'failure'
   await page.getByRole('button', { name: 'Tentar novamente' }).click()
   await expect.poll(() => calls).toBe(3)
   release()
-  await expect(page.locator('.home-update-error')).toBeVisible()
+  await expect(page.locator('.alert.alert-warning')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Primeira página' })).toBeVisible()
   mode = 'success'
   await page.getByRole('button', { name: 'Tentar novamente' }).click()
   await expect.poll(() => calls).toBe(4)
   release()
-  await expect(page.locator('.home-update-error')).toHaveCount(0)
+  await expect(page.locator('.alert.alert-warning')).toHaveCount(0)
 })
