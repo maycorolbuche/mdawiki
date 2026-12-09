@@ -247,7 +247,7 @@ watch(
             ><RouterLink to="/p/perfil">Meu perfil</RouterLink
             ><RouterLink to="/p/alterar-email">Alterar e-mail</RouterLink
             ><RouterLink to="/p/alterar-senha">Alterar senha</RouterLink
-            ><RouterLink to="/p/plus">MDAWiki Plus</RouterLink
+            ><RouterLink to="/p/plus">Plus</RouterLink
             ><button @click="logout">Sair</button></template
           ><template v-else
             ><RouterLink to="/p/login">Login</RouterLink

@@ -26,7 +26,7 @@ const accountTabs = [
   { action: "profile", path: "/p/perfil", label: "Perfil" },
   { action: "email", path: "/p/alterar-email", label: "Alterar e-mail" },
   { action: "password", path: "/p/alterar-senha", label: "Alterar senha" },
-  { action: "plus", path: "/p/plus", label: "MDAWiki Plus" },
+  { action: "plus", path: "/p/plus", label: "Plus" },
 ];
 function closeCrop() {
   if (cropSource.value) URL.revokeObjectURL(cropSource.value);
@@ -65,7 +65,7 @@ const titles: Record<string, string> = {
   profile: "Meu perfil",
   password: "Alterar senha",
   email: "Alterar e-mail",
-  plus: "MDAWiki Plus",
+  plus: "Plus",
 };
 const activationCode = ref<HTMLInputElement | null>(null);
 const form = reactive<Record<string, any>>({}),
@@ -84,11 +84,15 @@ const personal = [
   ["CLUBE", "Clube"],
   ["ASSOCIACAO", "Associação / Missão"],
 ] as const;
-const hasClubType = computed(() => clubTypes.some(([value]) => value === form.TIPO_CLUBE));
+const hasClubType = computed(() =>
+  clubTypes.some(([value]) => value === form.TIPO_CLUBE),
+);
 const protectedAction = computed(() =>
   ["profile", "password", "email", "plus"].includes(action.value),
 );
-const accountHeader = computed(() => protectedAction.value && api.state.confirmed ? api.state.user : null);
+const accountHeader = computed(() =>
+  protectedAction.value && api.state.confirmed ? api.state.user : null,
+);
 const publicProfilePath = computed(() => {
   const id = accountHeader.value?.PUBLIC_ID;
   return id && /^[a-f0-9]{32}$/.test(id) ? "/u/" + id : undefined;
@@ -257,7 +261,11 @@ async function submit() {
     }[submittedAction];
     if (!endpoint) return;
     const payload = { ...form };
-    if (submittedAction === "profile" && payload.TIPO_CLUBE && !clubTypes.some(([value]) => value === payload.TIPO_CLUBE)) {
+    if (
+      submittedAction === "profile" &&
+      payload.TIPO_CLUBE &&
+      !clubTypes.some(([value]) => value === payload.TIPO_CLUBE)
+    ) {
       delete payload.TIPO_CLUBE;
     }
     const result = await api.request(
@@ -401,12 +409,18 @@ async function savePhoto(data: string) {
           {{ titles[action] }}
         </h1>
         <template v-if="!api.state.confirmed">
-          <p v-if="!sessionCheckFailed" class="login-intro" role="status">Verificando sessão…</p>
+          <p v-if="!sessionCheckFailed" class="login-intro" role="status">
+            Verificando sessão…
+          </p>
           <template v-else>
             <p class="login-feedback login-feedback--error" role="alert">
               Não foi possível verificar sua sessão.
             </p>
-            <button class="btn login-submit" type="button" @click="checkAuthSession">
+            <button
+              class="btn login-submit"
+              type="button"
+              @click="checkAuthSession"
+            >
               Tentar novamente
             </button>
           </template>
@@ -415,8 +429,19 @@ async function savePhoto(data: string) {
           <p class="login-feedback login-feedback--warning" role="status">
             Você já está conectado.
           </p>
-          <p v-if="error" class="login-feedback login-feedback--error" role="alert">{{ error }}</p>
-          <button class="btn login-submit w-100" type="button" :disabled="busy" @click="signOut">
+          <p
+            v-if="error"
+            class="login-feedback login-feedback--error"
+            role="alert"
+          >
+            {{ error }}
+          </p>
+          <button
+            class="btn login-submit w-100"
+            type="button"
+            :disabled="busy"
+            @click="signOut"
+          >
             {{ busy ? "Saindo…" : "Sair da conta" }}
           </button>
         </template>
@@ -431,7 +456,11 @@ async function savePhoto(data: string) {
             }}
           </p>
 
-          <p v-if="message" class="login-feedback login-feedback--success" role="status">
+          <p
+            v-if="message"
+            class="login-feedback login-feedback--success"
+            role="status"
+          >
             {{ message }}
           </p>
           <p
@@ -442,12 +471,20 @@ async function savePhoto(data: string) {
           >
             {{ authValidation.message }}
           </p>
-          <p v-else-if="error" class="login-feedback login-feedback--error" role="alert">
+          <p
+            v-else-if="error"
+            class="login-feedback login-feedback--error"
+            role="alert"
+          >
             {{ error }}
           </p>
 
           <form novalidate @submit.prevent="submitAuthForm">
-            <fieldset :disabled="busy" class="login-fields" @input="clearAuthValidation">
+            <fieldset
+              :disabled="busy"
+              class="login-fields"
+              @input="clearAuthValidation"
+            >
               <div v-if="action === 'register'">
                 <label for="auth-name" class="form-label">Nome</label>
                 <input
@@ -458,8 +495,14 @@ async function savePhoto(data: string) {
                   required
                   maxlength="150"
                   autocomplete="name"
-                  :aria-invalid="authValidation?.field === 'auth-name' || undefined"
-                  :aria-describedby="authValidation?.field === 'auth-name' ? 'auth-validation' : undefined"
+                  :aria-invalid="
+                    authValidation?.field === 'auth-name' || undefined
+                  "
+                  :aria-describedby="
+                    authValidation?.field === 'auth-name'
+                      ? 'auth-validation'
+                      : undefined
+                  "
                 />
               </div>
               <div>
@@ -468,8 +511,14 @@ async function savePhoto(data: string) {
                   id="login-email"
                   v-model="form.email"
                   name="email"
-                  :aria-invalid="authValidation?.field === 'login-email' || undefined"
-                  :aria-describedby="authValidation?.field === 'login-email' ? 'auth-validation' : undefined"
+                  :aria-invalid="
+                    authValidation?.field === 'login-email' || undefined
+                  "
+                  :aria-describedby="
+                    authValidation?.field === 'login-email'
+                      ? 'auth-validation'
+                      : undefined
+                  "
                   type="email"
                   class="form-control"
                   required
@@ -485,20 +534,30 @@ async function savePhoto(data: string) {
                     id="login-password"
                     v-model="form.password"
                     name="password"
-                    :aria-invalid="authValidation?.field === 'login-password' || undefined"
-                    :aria-describedby="authValidation?.field === 'login-password'
-                      ? 'auth-validation'
-                      : action === 'register' ? 'auth-password-requirements' : undefined"
+                    :aria-invalid="
+                      authValidation?.field === 'login-password' || undefined
+                    "
+                    :aria-describedby="
+                      authValidation?.field === 'login-password'
+                        ? 'auth-validation'
+                        : action === 'register'
+                          ? 'auth-password-requirements'
+                          : undefined
+                    "
                     :type="showPassword ? 'text' : 'password'"
                     class="form-control"
                     required
                     maxlength="1024"
-                    :autocomplete="action === 'login' ? 'current-password' : 'new-password'"
+                    :autocomplete="
+                      action === 'login' ? 'current-password' : 'new-password'
+                    "
                   />
                   <button
                     type="button"
                     class="btn login-password-toggle"
-                    :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+                    :aria-label="
+                      showPassword ? 'Ocultar senha' : 'Mostrar senha'
+                    "
                     @click="showPassword = !showPassword"
                   >
                     <i
@@ -507,13 +566,19 @@ async function savePhoto(data: string) {
                     ></i>
                   </button>
                 </div>
-                <p v-if="action === 'register'" id="auth-password-requirements" class="form-text mb-0">
+                <p
+                  v-if="action === 'register'"
+                  id="auth-password-requirements"
+                  class="form-text mb-0"
+                >
                   {{ passwordRequirements }}
                 </p>
               </div>
 
               <div v-if="action === 'register'">
-                <label for="auth-password-confirmation" class="form-label">Confirme a senha</label>
+                <label for="auth-password-confirmation" class="form-label"
+                  >Confirme a senha</label
+                >
                 <input
                   id="auth-password-confirmation"
                   v-model="form.password_confirmation"
@@ -523,8 +588,15 @@ async function savePhoto(data: string) {
                   required
                   maxlength="1024"
                   autocomplete="new-password"
-                  :aria-invalid="authValidation?.field === 'auth-password-confirmation' || undefined"
-                  :aria-describedby="authValidation?.field === 'auth-password-confirmation' ? 'auth-validation' : undefined"
+                  :aria-invalid="
+                    authValidation?.field === 'auth-password-confirmation' ||
+                    undefined
+                  "
+                  :aria-describedby="
+                    authValidation?.field === 'auth-password-confirmation'
+                      ? 'auth-validation'
+                      : undefined
+                  "
                 />
               </div>
 
@@ -567,7 +639,11 @@ async function savePhoto(data: string) {
       </section>
     </div>
   </div>
-  <section v-else class="card article-card" :class="{ 'overflow-hidden': accountHeader }">
+  <section
+    v-else
+    class="card article-card"
+    :class="{ 'overflow-hidden': accountHeader }"
+  >
     <template v-if="accountHeader">
       <header class="profile-header account-profile-header">
         <div class="d-flex align-items-center gap-4 flex-wrap">
@@ -576,29 +652,62 @@ async function savePhoto(data: string) {
             class="account-photo-trigger"
             aria-label="Gerenciar foto do perfil"
             :disabled="busy"
-            @click="error = ''; photoDialog = true"
+            @click="
+              error = '';
+              photoDialog = true;
+            "
           >
-            <img v-if="avatar" :src="avatar" alt="Sua foto" class="profile-avatar profile-photo"
-              @error="brokenPhoto = avatar || ''" />
-            <span v-else class="profile-avatar d-inline-grid place-avatar" aria-hidden="true">
+            <img
+              v-if="avatar"
+              :src="avatar"
+              alt="Sua foto"
+              class="profile-avatar profile-photo"
+              @error="brokenPhoto = avatar || ''"
+            />
+            <span
+              v-else
+              class="profile-avatar d-inline-grid place-avatar"
+              aria-hidden="true"
+            >
               <i class="bi bi-person-fill"></i>
             </span>
-            <span class="account-photo-icon" aria-hidden="true"><i class="bi bi-camera-fill"></i></span>
+            <span class="account-photo-icon" aria-hidden="true"
+              ><i class="bi bi-camera-fill"></i
+            ></span>
           </button>
           <div>
             <h1 class="border-0 p-0 mb-1">{{ accountHeader.NOME }}</h1>
-            <p v-if="accountHeader.APELIDO && accountHeader.APELIDO !== accountHeader.NOME" class="mb-0">
+            <p
+              v-if="
+                accountHeader.APELIDO &&
+                accountHeader.APELIDO !== accountHeader.NOME
+              "
+              class="mb-0"
+            >
               {{ accountHeader.APELIDO }}
             </p>
           </div>
         </div>
-        <nav class="nav nav-tabs account-tabs" aria-label="Configurações da conta">
-          <RouterLink v-for="tab in accountTabs" :key="tab.action" :to="tab.path"
-            class="nav-link" :class="{ active: action === tab.action }">
+        <nav
+          class="nav nav-tabs account-tabs"
+          aria-label="Configurações da conta"
+        >
+          <RouterLink
+            v-for="tab in accountTabs"
+            :key="tab.action"
+            :to="tab.path"
+            class="nav-link"
+            :class="{ active: action === tab.action }"
+          >
             {{ tab.label }}
           </RouterLink>
-          <RouterLink v-if="publicProfilePath" :to="publicProfilePath" class="nav-link ms-auto">
-            <i class="bi bi-person-vcard me-1" aria-hidden="true"></i>Ver perfil público
+          <RouterLink
+            v-if="publicProfilePath"
+            :to="publicProfilePath"
+            class="nav-link ms-auto"
+          >
+            <i class="bi bi-person-vcard me-1" aria-hidden="true"></i>Ver perfil
+            público
           </RouterLink>
         </nav>
       </header>
@@ -641,18 +750,30 @@ async function savePhoto(data: string) {
           <section class="col-12 col-lg-6" aria-labelledby="plus-purchase">
             <div class="card h-100">
               <div class="card-body">
-                <h3 id="plus-purchase" class="h5 card-title">Contratar o Plus</h3>
+                <h3 id="plus-purchase" class="h5 card-title">
+                  Contratar o Plus
+                </h3>
                 <p>Use a MDAWiki sem anúncios com o plano Plus.</p>
-                <p class="mb-0">A contratação online ainda não está disponível.</p>
+                <p class="mb-0">
+                  A contratação online ainda não está disponível.
+                </p>
               </div>
             </div>
           </section>
         </div>
       </template>
-      <form v-else-if="!loading && !loginRequired && (!protectedAction || accountHeader)" @submit.prevent="submit">
-        <fieldset :disabled="busy" class="account-fields" :class="{ 'account-profile-fields': action === 'profile' }">
-          <label
-            v-if="['reset', 'email'].includes(action)"
+      <form
+        v-else-if="
+          !loading && !loginRequired && (!protectedAction || accountHeader)
+        "
+        @submit.prevent="submit"
+      >
+        <fieldset
+          :disabled="busy"
+          class="account-fields"
+          :class="{ 'account-profile-fields': action === 'profile' }"
+        >
+          <label v-if="['reset', 'email'].includes(action)"
             >{{ action === "email" ? "Novo e-mail" : "E-mail"
             }}<input
               v-model="form.email"
@@ -726,18 +847,37 @@ async function savePhoto(data: string) {
           <template v-if="action === 'profile'">
             <label v-for="[key, label] in personal" :key="key">
               {{ label }}
-              <select v-if="key === 'TIPO_CLUBE'" v-model="form.TIPO_CLUBE" :aria-label="label" class="form-select">
+              <select
+                v-if="key === 'TIPO_CLUBE'"
+                v-model="form.TIPO_CLUBE"
+                :aria-label="label"
+                class="form-select"
+              >
                 <option value=""></option>
-                <option v-for="[value, name] in clubTypes" :key="value" :value="value">{{ name }}</option>
+                <option
+                  v-for="[value, name] in clubTypes"
+                  :key="value"
+                  :value="value"
+                >
+                  {{ name }}
+                </option>
               </select>
               <input
                 v-else
                 v-model="form[key]"
                 :type="key === 'DATA_NASC' ? 'date' : 'text'"
                 :required="key === 'NOME'"
-                :disabled="(key === 'CLUBE' || key === 'ASSOCIACAO') && !hasClubType"
+                :disabled="
+                  (key === 'CLUBE' || key === 'ASSOCIACAO') && !hasClubType
+                "
                 class="form-control"
-                :maxlength="key === 'ESTADO' ? 2 : ['APELIDO', 'CLUBE', 'ASSOCIACAO'].includes(key) ? 50 : 150"
+                :maxlength="
+                  key === 'ESTADO'
+                    ? 2
+                    : ['APELIDO', 'CLUBE', 'ASSOCIACAO'].includes(key)
+                      ? 50
+                      : 150
+                "
               />
             </label>
             <label class="account-profile-wide"
@@ -785,23 +925,56 @@ async function savePhoto(data: string) {
       </nav>
     </div>
   </section>
-  <WorkspaceModal v-if="photoDialog && accountHeader" title="Foto do perfil" class="account-photo-dialog"
-    :busy="busy" @close="photoDialog = false">
+  <WorkspaceModal
+    v-if="photoDialog && accountHeader"
+    title="Foto do perfil"
+    class="account-photo-dialog"
+    :busy="busy"
+    @close="photoDialog = false"
+  >
     <div class="text-center">
-      <img v-if="avatar" :src="avatar" alt="Sua foto" class="profile-avatar account-photo-preview" />
-      <span v-else class="profile-avatar account-photo-preview d-inline-grid place-avatar" aria-hidden="true">
+      <img
+        v-if="avatar"
+        :src="avatar"
+        alt="Sua foto"
+        class="profile-avatar account-photo-preview"
+      />
+      <span
+        v-else
+        class="profile-avatar account-photo-preview d-inline-grid place-avatar"
+        aria-hidden="true"
+      >
         <i class="bi bi-person-fill"></i>
       </span>
     </div>
-    <p v-if="error" class="alert alert-danger mt-3 mb-0" role="alert">{{ error }}</p>
-    <input ref="photoInput" type="file" hidden aria-label="Foto"
-      accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" @change="photo" />
+    <p v-if="error" class="alert alert-danger mt-3 mb-0" role="alert">
+      {{ error }}
+    </p>
+    <input
+      ref="photoInput"
+      type="file"
+      hidden
+      aria-label="Foto"
+      accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml"
+      @change="photo"
+    />
     <template #footer>
-      <button type="button" class="btn btn-primary" :disabled="busy" @click="photoInput?.click()">
+      <button
+        type="button"
+        class="btn btn-primary"
+        :disabled="busy"
+        @click="photoInput?.click()"
+      >
         <i class="bi bi-upload" aria-hidden="true"></i>
         {{ accountHeader.photo ? "Trocar foto" : "Adicionar foto" }}
       </button>
-      <button v-if="accountHeader.photo" type="button" class="btn btn-outline-danger" :disabled="busy" @click="removePhoto">
+      <button
+        v-if="accountHeader.photo"
+        type="button"
+        class="btn btn-outline-danger"
+        :disabled="busy"
+        @click="removePhoto"
+      >
         <i class="bi bi-trash" aria-hidden="true"></i> Remover foto
       </button>
     </template>
