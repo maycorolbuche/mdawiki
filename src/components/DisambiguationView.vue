@@ -56,14 +56,14 @@ onUnmounted(() => stop?.());
       <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
       <p v-else-if="!group" role="status">Carregando…</p>
       <template v-else>
-        <aside class="alert alert-info disambiguation-notice">
-          <img :src="icon" alt="" width="60" height="48" />
+        <aside class="alert alert-info d-flex align-items-center gap-1 fst-italic">
+          <img :src="icon" class="flex-shrink-0" alt="" width="60" height="48" />
           <div>
-            <p>
+            <p class="mb-0">
               Esta é uma página de desambiguação, a qual lista artigos
               associados a um mesmo título.
             </p>
-            <p class="disambiguation-hint">
+            <p class="small mb-0">
               Verifique se o que você procura está listado abaixo.
             </p>
           </div>
@@ -89,25 +89,8 @@ onUnmounted(() => stop?.());
 </template>
 
 <style scoped>
-.disambiguation-notice {
-  display: flex;
-  align-items: center;
-  gap: 0.2rem;
-  margin-bottom: 0.95rem;
-  font-style: italic;
-}
-
-.disambiguation-notice img {
-  flex: none;
-}
-
-.disambiguation-notice p,
 .disambiguation-intro {
   margin: 0;
-}
-
-.disambiguation-hint {
-  font-size: 0.875em;
 }
 
 .disambiguation-list {

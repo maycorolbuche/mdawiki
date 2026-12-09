@@ -176,7 +176,7 @@ onMounted(() => {
     </div>
     <div
       v-if="failed"
-      class="alert alert-warning home-update-error"
+      class="alert alert-warning mt-1"
       role="status"
     >
       {{

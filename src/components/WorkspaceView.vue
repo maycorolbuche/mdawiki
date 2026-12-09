@@ -609,7 +609,7 @@ async function removeImage() {
               name="nome_url"
               :value="slug"
             />
-            <p v-if="hasHonorTemplate" class="alert alert-warning legacy-edit-warning">
+            <p v-if="hasHonorTemplate" class="alert alert-warning">
               <b>Nota:</b> Não colocar respostas nas especialidades. O foco
               desta página é somente as perguntas conforme o manual.
             </p>

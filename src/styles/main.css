@@ -1199,10 +1199,6 @@ summary:focus-visible {
   padding: 0;
 }
 
-.home-update-error {
-  margin-top: 4px;
-}
-
 @media (max-width: 575px) {
   .home-cover {
     padding: 10px 0;
@@ -1244,13 +1240,6 @@ summary:focus-visible {
   vertical-align: middle;
   vertical-align: middle;
   text-wrap: nowrap;
-}
-
-.legacy-edit-warning>span {
-  padding-right: 10px;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1;
 }
 
 .legacy-edit-actions {
