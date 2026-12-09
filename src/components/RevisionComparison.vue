@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import RevisionMetadata from './RevisionMetadata.vue'
 type Category = { key: string; title: string }
 import { describeTemplate, templateLabels, type PageTemplate } from "../services/page-templates"
-type RevisionInfo = { title?: string | null; redirect_slug?: string | null; templates?: PageTemplate[]; categories?: Category[]; author?: string | null; author_photo?: string | null; created_at?: string | null }
+type RevisionInfo = { title?: string | null; redirect_slug?: string | null; templates?: PageTemplate[]; categories?: Category[]; author?: string | null; author_plus_active?: boolean; author_photo?: string | null; created_at?: string | null }
 import { splitRevisionDiff, type DiffPart } from '../services/revision-diff'
 const props = defineProps<{ changes: DiffPart[]; older: number | null; newer: number | null; olderRevision?: RevisionInfo; newerRevision?: RevisionInfo }>()
 const titleChanged = computed(() =>
