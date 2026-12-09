@@ -1246,14 +1246,6 @@ summary:focus-visible {
   text-wrap: nowrap;
 }
 
-.legacy-edit-warning {
-  padding: 10px 15px;
-  margin: 0 0 20px;
-  background: #fcf8e3;
-  color: #8a6d3b;
-  border-left: 4px solid #f6bb42;
-}
-
 .legacy-edit-warning>span {
   padding-right: 10px;
   font-size: 18px;
@@ -1335,4 +1327,36 @@ summary:focus-visible {
   .legacy-edit-actions>.btn {
     flex-basis: calc(50% - 5px);
   }
+}
+
+.alert {
+  --bs-alert-padding-y: 0.85rem;
+  --bs-alert-padding-x: 1rem;
+  --bs-alert-border-radius: 0;
+  border: 0;
+  border-inline-start: 0.25rem solid var(--bs-alert-border-color, currentColor);
+}
+
+.alert-warning {
+  --bs-alert-bg: #faf6e3;
+  --bs-alert-color: #6b511e;
+  --bs-alert-border-color: #efb43f;
+}
+
+.alert-danger {
+  --bs-alert-bg: #fcebed;
+  --bs-alert-color: #842431;
+  --bs-alert-border-color: #d65566;
+}
+
+.alert-success {
+  --bs-alert-bg: #eaf6ed;
+  --bs-alert-color: #23533a;
+  --bs-alert-border-color: #459a65;
+}
+
+.alert-info {
+  --bs-alert-bg: #edf5fc;
+  --bs-alert-color: #244d73;
+  --bs-alert-border-color: #4a89dc;
 }

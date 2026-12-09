@@ -54,7 +54,7 @@ onBeforeUnmount(cancel)
     <button class="visually-hidden" type="submit">Pesquisar</button>
     <div v-if="expanded" class="search-suggestions">
       <p v-if="loading" class="search-message" role="status">Buscando…</p>
-      <p v-else-if="failed" class="search-message" role="status">Não foi possível carregar as sugestões. Pressione Enter para a busca completa.</p>
+      <p v-else-if="failed" class="alert alert-warning m-2" role="status">Não foi possível carregar as sugestões. Pressione Enter para a busca completa.</p>
       <p v-else-if="!items.length" class="search-message" role="status">Nenhum resultado encontrado.</p>
       <ul id="search-suggestions" role="listbox" aria-label="Sugestões de páginas">
         <li v-for="(item, index) in items" :key="item.id || item.slug" role="presentation"><RouterLink :id="`search-result-${index}`" role="option" :aria-selected="false" :to="`/${encodeURIComponent(item.slug)}/`" @click="close" @keydown.down.prevent="focusOption(1, $event)" @keydown.up.prevent="focusOption(-1, $event)"><i class="bi bi-file-earmark-text" aria-hidden="true" /><SearchHighlight :text="item.title" :term="term" /></RouterLink></li>

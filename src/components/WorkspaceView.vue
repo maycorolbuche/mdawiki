@@ -609,7 +609,7 @@ async function removeImage() {
               name="nome_url"
               :value="slug"
             />
-            <p v-if="hasHonorTemplate" class="legacy-edit-warning">
+            <p v-if="hasHonorTemplate" class="alert alert-warning legacy-edit-warning">
               <b>Nota:</b> Não colocar respostas nas especialidades. O foco
               desta página é somente as perguntas conforme o manual.
             </p>
@@ -995,7 +995,7 @@ async function removeImage() {
         </section>
       </template>
       <p v-if="previewBusy" role="status">Carregando revisão…</p>
-      <p v-else-if="previewError" class="text-danger">{{ previewError }}</p>
+      <p v-else-if="previewError" class="alert alert-danger" role="alert">{{ previewError }}</p>
       <div v-if="previewHtml" class="wiki-content" v-html="previewHtml" />
       <details v-if="previewHtml">
         <summary>Código-fonte</summary>

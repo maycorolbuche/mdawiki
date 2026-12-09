@@ -76,7 +76,7 @@ function select(slug: string) {
         placeholder="Buscar página de destino"
       />
       <p v-if="searching" class="mt-2 mb-0" role="status">Buscando…</p>
-      <p v-else-if="error" class="mt-2 mb-0" role="alert">{{ error }}</p>
+      <p v-else-if="error" class="alert alert-danger mt-2 mb-0" role="alert">{{ error }}</p>
       <p
         v-else-if="term.trim().length >= 2 && !suggestions.length"
         class="mt-2 mb-0"

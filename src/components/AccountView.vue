@@ -414,7 +414,7 @@ async function savePhoto(data: string) {
             Verificando sessão…
           </p>
           <template v-else>
-            <p class="login-feedback login-feedback--error" role="alert">
+            <p class="alert alert-danger" role="alert">
               Não foi possível verificar sua sessão.
             </p>
             <button
@@ -427,12 +427,12 @@ async function savePhoto(data: string) {
           </template>
         </template>
         <template v-else-if="api.state.user">
-          <p class="login-feedback login-feedback--warning" role="status">
+          <p class="alert alert-warning" role="status">
             Você já está conectado.
           </p>
           <p
             v-if="error"
-            class="login-feedback login-feedback--error"
+            class="alert alert-danger"
             role="alert"
           >
             {{ error }}
@@ -459,7 +459,7 @@ async function savePhoto(data: string) {
 
           <p
             v-if="message"
-            class="login-feedback login-feedback--success"
+            class="alert alert-success"
             role="status"
           >
             {{ message }}
@@ -467,14 +467,14 @@ async function savePhoto(data: string) {
           <p
             v-if="authValidation"
             id="auth-validation"
-            class="login-feedback login-feedback--warning"
+            class="alert alert-warning"
             role="alert"
           >
             {{ authValidation.message }}
           </p>
           <p
             v-else-if="error"
-            class="login-feedback login-feedback--error"
+            class="alert alert-danger"
             role="alert"
           >
             {{ error }}
@@ -1166,31 +1166,6 @@ async function savePhoto(data: string) {
 .login-intro {
   margin-bottom: 1.75rem;
   color: #625b70;
-}
-
-.login-feedback {
-  padding: 0.85rem 1rem;
-  border-inline-start: 0.25rem solid var(--login-feedback-border);
-  background: var(--login-feedback-bg);
-  color: var(--login-feedback-text);
-}
-
-.login-feedback--warning {
-  --login-feedback-bg: #faf6e3;
-  --login-feedback-text: #6b511e;
-  --login-feedback-border: #efb43f;
-}
-
-.login-feedback--error {
-  --login-feedback-bg: #fcebed;
-  --login-feedback-text: #842431;
-  --login-feedback-border: #d65566;
-}
-
-.login-feedback--success {
-  --login-feedback-bg: #eaf6ed;
-  --login-feedback-text: #23533a;
-  --login-feedback-border: #459a65;
 }
 
 .login-fields {

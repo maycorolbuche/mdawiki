@@ -157,7 +157,7 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", outside));
             {{ busy ? "Saindo…" : "Sair" }}
           </button>
         </li>
-        <li v-if="error" class="px-3 py-2 text-danger" role="alert">
+        <li v-if="error" class="alert alert-danger mx-2 my-1" role="alert">
           {{ error }}
         </li>
       </ul>

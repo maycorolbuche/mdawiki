@@ -53,10 +53,10 @@ onUnmounted(() => stop?.());
   <section class="card article-card">
     <div class="article-body">
       <h1>{{ group ? group.name + " (desambiguação)" : "Desambiguação" }}</h1>
-      <p v-if="error" role="alert">{{ error }}</p>
+      <p v-if="error" class="alert alert-danger" role="alert">{{ error }}</p>
       <p v-else-if="!group" role="status">Carregando…</p>
       <template v-else>
-        <aside class="disambiguation-notice">
+        <aside class="alert alert-info disambiguation-notice">
           <img :src="icon" alt="" width="60" height="48" />
           <div>
             <p>
@@ -93,11 +93,8 @@ onUnmounted(() => stop?.());
   display: flex;
   align-items: center;
   gap: 0.2rem;
-  border-block: 1px solid #ccc;
   margin-bottom: 0.95rem;
-  color: #666;
   font-style: italic;
-  padding: 7px 0;
 }
 
 .disambiguation-notice img {
