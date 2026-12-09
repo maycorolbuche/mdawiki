@@ -637,9 +637,10 @@ test("editor toolbar previews unsaved source in a modal without saving and fits 
   await expect(
     page.getByRole("link", { name: "Voltar", exact: true }),
   ).toHaveCount(1);
-  await expect(
-    page.locator("#frm_edit .form-actions").getByRole("button"),
-  ).toHaveCount(1);
+  const formActions = page.locator("#frm_edit .form-actions");
+  await expect(formActions.getByRole("button")).toHaveText(["Visualizar", "Salvar"]);
+  const formPreview = formActions.getByRole("button", { name: "Visualizar", exact: true });
+  await expect(formPreview).toHaveClass(/btn-warning/);
   await toolbar
     .getByRole("button", { name: "Visualizar página", exact: true })
     .click();
@@ -660,7 +661,7 @@ test("editor toolbar previews unsaved source in a modal without saving and fits 
     toolbar.getByRole("button", { name: "Visualizar página" }),
   ).toBeFocused();
   await page.setViewportSize({ width: 390, height: 844 });
-  await toolbar.getByRole("button", { name: "Visualizar página" }).click();
+  await formPreview.click();
   await expect(modal.locator(".wiki-content strong")).toBeVisible();
   const box = (await modal.boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);

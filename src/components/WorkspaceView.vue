@@ -676,6 +676,14 @@ async function removeImage() {
                 >
                   Sugerir com IA
                 </button>
+                <button
+                  type="button"
+                  class="btn btn-warning"
+                  :disabled="!loaded || loading || busy"
+                  @click="preview"
+                >
+                  <i class="bi bi-eye" aria-hidden="true"></i> Visualizar
+                </button>
                 <button class="btn btn-primary" :disabled="busy">
                   {{ busy ? "Aguarde…" : "Salvar" }}
                 </button>
