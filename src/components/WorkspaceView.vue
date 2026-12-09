@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlusBadge from "./PlusBadge.vue";
 import { formatRevisionDate } from "../services/revision-date";
 import {
   computed,
@@ -727,9 +728,9 @@ async function removeImage() {
                         <RouterLink
                           v-if="r.author_profile_id"
                           :to="'/u/' + r.author_profile_id"
-                          >{{ r.author || "Usuário" }}</RouterLink
+                          ><PlusBadge v-if="r.author_plus_active" />{{ r.author || "Usuário" }}</RouterLink
                         >
-                        <span v-else>{{ r.author || "Usuário" }}</span>
+                        <span v-else><PlusBadge v-if="r.author_plus_active" />{{ r.author || "Usuário" }}</span>
                       </span>
                     </td>
                     <td class="history-categories">

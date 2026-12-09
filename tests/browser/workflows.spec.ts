@@ -457,10 +457,11 @@ test("profile saves account fields through API and administration denies ordinar
       if (path === "/profile") {
         if (method === "PUT") {
           expect(data.NOME).toBe("Nome novo");
+          expect(data.APELIDO).toBe("");
           expect(data.TIPO_CLUBE).toBe("adventurers");
           changed = true;
         }
-        return { ...user, ENVIA_EMAIL: "S", TIPO_CLUBE: "pathfinders" };
+        return { ...user, APELIDO: method === "PUT" ? "editor" : user.APELIDO, ENVIA_EMAIL: "S", TIPO_CLUBE: "pathfinders" };
       }
       return {
         status: 403,
@@ -474,6 +475,8 @@ test("profile saves account fields through API and administration denies ordinar
   );
   await page.goto("/page%40Perfil/");
   await page.getByLabel("Nome", { exact: true }).fill("Nome novo");
+  const displayName = page.getByLabel("Nome de Exibição", { exact: true });
+  await displayName.fill("");
   const clubType = page.getByLabel("Tipo de clube", { exact: true });
   await expect(clubType).toHaveValue("pathfinders");
   const club = page.getByLabel("Clube", { exact: true });
@@ -488,6 +491,7 @@ test("profile saves account fields through API and administration denies ordinar
   await expect(association).toBeEnabled();
   await page.getByRole("button", { name: "Salvar", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Dados salvos.");
+  await expect(displayName).toHaveValue("editor");
   expect(changed).toBe(true);
   await page.goto("/page%40Usuarios/");
   await expect(page.getByRole("alert")).toContainText("Acesso restrito");
@@ -1152,12 +1156,15 @@ test("o histórico abre o perfil público do autor", async ({ page }) => {
               source: "Texto",
               author: "Autora Wiki",
               author_profile_id: id,
+              author_plus_active: true,
             },
           ],
         };
       if (path === "/public-users/" + id)
         return {
           name: "Autora Wiki",
+          display_name: "Autora",
+          plus_active: true,
           city: "Campinas",
           state_code: "SP",
           birth_date: "1990-01-02",
@@ -1170,11 +1177,14 @@ test("o histórico abre o perfil público do autor", async ({ page }) => {
     true,
   );
   await page.goto("/Teste/historico");
-  await page.getByRole("link", { name: "Autora Wiki" }).click();
+  const author = page.getByRole("link", { name: /Autora Wiki/ });
+  await expect(author.getByTitle("Plus")).toBeVisible();
+  await author.click();
   await expect(page).toHaveURL(new RegExp("/u/" + id + "$"));
   await expect(page.getByRole("heading", { name: "Autora Wiki" })).toHaveText(
     "Autora Wiki",
   );
+  await expect(page.locator(".profile-header").getByTitle("Plus")).toBeVisible();
   await expect(page.getByText("Campinas — SP")).toBeVisible();
   await expect(page.getByRole("main").getByText("Aventureiros", { exact: true })).toBeVisible();
   await expect(page.getByText("02/01/1990")).toBeVisible();
