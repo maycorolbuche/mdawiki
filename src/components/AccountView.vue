@@ -1185,7 +1185,7 @@ async function savePhoto(data: string) {
   font-weight: 650;
 }
 
-.login-fields .form-control {
+.login-fields :deep(.form-control) {
   min-height: 3rem;
 }
 

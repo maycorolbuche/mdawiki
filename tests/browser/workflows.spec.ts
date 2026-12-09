@@ -136,6 +136,13 @@ for (const [path, signedIn, fieldCount] of [
     const hiddenFields = page.locator('input[type="password"]');
     await expect(toggles).toHaveCount(fieldCount);
     await expect(hiddenFields).toHaveCount(fieldCount);
+    if (path === "/p/login/" || path === "/p/cadastro/") {
+      const controls = page.locator(".login-fields .form-control, .login-fields .password-toggle");
+      const heights = await controls.evaluateAll(elements =>
+        elements.map(element => element.getBoundingClientRect().height),
+      );
+      expect(heights).toEqual(Array(heights.length).fill(48));
+    }
 
     for (let index = 0; index < fieldCount; index++) {
       const show = toggles.nth(index);
