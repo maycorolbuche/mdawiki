@@ -526,7 +526,14 @@ test("profile saves account fields through API and administration denies ordinar
     true,
   );
   await page.goto("/page%40Perfil/");
-  await page.getByLabel("Nome", { exact: true }).fill("Nome novo");
+  const nameInput = page.getByLabel("Nome", { exact: true });
+  await expect(nameInput).toHaveCSS("border-radius", "0px");
+  await expect(nameInput).toHaveCSS("border-top-color", "rgb(222, 226, 230)");
+  await page.keyboard.press("Tab");
+  await nameInput.focus();
+  await expect(nameInput).toHaveCSS("border-top-color", "rgb(86, 126, 177)");
+  await expect(nameInput).toHaveCSS("box-shadow", "none");
+  await nameInput.fill("Nome novo");
   const displayName = page.getByLabel("Nome de Exibição", { exact: true });
   const save = page.getByRole("button", { name: "Salvar", exact: true });
   await expect(save).toHaveCSS("border-radius", "0px");

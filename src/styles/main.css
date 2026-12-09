@@ -4,6 +4,18 @@
   --wiki-blue: #4a89dc;
 }
 
+.form-control,
+.form-select {
+  border-radius: 0;
+  font-size: 0.875rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: #567eb1;
+  box-shadow: none;
+}
+
 .btn {
   --bs-btn-border-radius: 0;
   --bs-btn-font-weight: 600;

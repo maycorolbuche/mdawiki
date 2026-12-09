@@ -1200,13 +1200,12 @@ async function savePhoto(data: string) {
 .login-fields .form-control,
 .login-password-toggle {
   min-height: 3rem;
-  border-color: #c6bdcf;
 }
 
 .login-password-toggle {
   --bs-btn-color: #514665;
   --bs-btn-bg: #f8f5fb;
-  --bs-btn-border-color: #c6bdcf;
+  --bs-btn-border-color: var(--bs-border-color);
   --bs-btn-hover-color: #33224c;
   --bs-btn-hover-bg: #ede5f5;
   --bs-btn-hover-border-color: #a69ab3;
@@ -1233,7 +1232,7 @@ async function savePhoto(data: string) {
   margin-top: 0;
 }
 
-.login-page :is(a, button, input):focus-visible {
+.login-page :is(a, button, input:not(.form-control)):focus-visible {
   outline: 2px solid #593690;
   outline-offset: 2px;
 }
