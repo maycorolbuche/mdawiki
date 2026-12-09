@@ -504,6 +504,11 @@ test("profile saves account fields through API and administration denies ordinar
   await page.getByLabel("Nome", { exact: true }).fill("Nome novo");
   const displayName = page.getByLabel("Nome de Exibição", { exact: true });
   const save = page.getByRole("button", { name: "Salvar", exact: true });
+  await expect(save).toHaveCSS("border-radius", "0px");
+  await expect(save).toHaveCSS("background-color", "rgb(34, 121, 152)");
+  const saveBounds = (await save.boundingBox())!;
+  const biographyBounds = (await page.getByLabel("Biografia").boundingBox())!;
+  expect(saveBounds.x + saveBounds.width).toBeCloseTo(biographyBounds.x + biographyBounds.width, 0);
   for (const value of ["", "   "]) {
     await displayName.fill(value);
     await save.click();
@@ -563,7 +568,7 @@ test("editor toolbar previews unsaved source in a modal without saving and fits 
     page.getByRole("link", { name: "Voltar", exact: true }),
   ).toHaveCount(1);
   await expect(
-    page.locator(".legacy-edit-actions").getByRole("button"),
+    page.locator("#frm_edit .form-actions").getByRole("button"),
   ).toHaveCount(1);
   await toolbar
     .getByRole("button", { name: "Visualizar página", exact: true })

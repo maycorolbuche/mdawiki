@@ -52,16 +52,16 @@ onMounted(() => { void load() })
   <form class="row g-2 my-3 align-items-end" @submit.prevent="applyFilters">
     <div class="col-sm">
       <label for="admin-page-search" class="form-label">Buscar pelo nome da página</label>
-      <div class="input-group">
-        <input id="admin-page-search" v-model="search" class="form-control" type="search" maxlength="250">
-        <button type="submit" class="btn btn-outline-primary" :disabled="busy || !!selected">Buscar</button>
-      </div>
+      <input id="admin-page-search" v-model="search" class="form-control" type="search" maxlength="250">
     </div>
     <div v-if="!uncategorized" class="col-sm-4">
       <label for="admin-page-content" class="form-label">Conteúdo</label>
       <select id="admin-page-content" v-model="content" class="form-select" :disabled="busy || !!selected" @change="applyFilters">
         <option value="">Todas</option><option value="yes">Com conteúdo</option><option value="no">Sem conteúdo</option>
       </select>
+    </div>
+    <div class="col-12 form-actions">
+      <button type="submit" class="btn btn-outline-primary" :disabled="busy || !!selected">Buscar</button>
     </div>
   </form>
   <p v-if="busy" role="status">Processando…</p>

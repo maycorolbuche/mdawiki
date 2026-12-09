@@ -640,10 +640,10 @@ async function removeImage() {
                   @change="upload"
                 />
               </div>
-              <div v-if="mediaPreview" class="legacy-edit-actions">
+              <div v-if="mediaPreview" class="form-actions mt-2">
                 <button
                   type="button"
-                  class="btn legacy-edit-remove"
+                  class="btn btn-danger"
                   :disabled="busy"
                   @click="removeImage"
                 >
@@ -651,7 +651,7 @@ async function removeImage() {
                 </button>
                 <button
                   type="button"
-                  class="btn legacy-edit-save"
+                  class="btn btn-primary"
                   :disabled="busy"
                   @click="imageInput?.click()"
                 >
@@ -666,7 +666,7 @@ async function removeImage() {
                 :key="slug"
                 :disabled="busy"
               />
-              <div class="legacy-edit-actions gap-2">
+              <div class="form-actions mt-2">
                 <button
                   v-if="aiAvailable && api.state.user && !redirectSlug"
                   type="button"
@@ -676,7 +676,7 @@ async function removeImage() {
                 >
                   Sugerir com IA
                 </button>
-                <button class="btn legacy-edit-save" :disabled="busy">
+                <button class="btn btn-primary" :disabled="busy">
                   {{ busy ? "Aguarde…" : "Salvar" }}
                 </button>
               </div>
@@ -894,7 +894,7 @@ async function removeImage() {
           <input id="ai-search" v-model="aiSearch" type="checkbox" class="form-check-input" :disabled="aiBusy" />
           <label class="form-check-label" for="ai-search">Pesquisar fontes na web</label>
         </div>
-        <div>
+        <div class="form-actions">
           <button class="btn btn-primary" :disabled="aiBusy || !aiAvailable || !aiPrompt.trim()">Gerar sugestão</button>
         </div>
       </ValidatedForm>

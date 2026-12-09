@@ -77,9 +77,9 @@ onMounted(load)
           Um termo por linha. O artigo entra no grupo quando o título contém qualquer um dos termos como palavra ou expressão completa.
         </div>
       </div>
-      <div class="d-flex gap-2">
-        <button class="btn btn-primary" type="submit">Salvar</button>
+      <div class="form-actions">
         <button v-if="id !== null" class="btn btn-outline-secondary" type="button" @click="edit()">Cancelar</button>
+        <button class="btn btn-primary" type="submit">Salvar</button>
       </div>
     </fieldset>
   </ValidatedForm>

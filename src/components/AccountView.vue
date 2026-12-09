@@ -419,7 +419,7 @@ async function savePhoto(data: string) {
               Não foi possível verificar sua sessão.
             </p>
             <button
-              class="btn login-submit"
+              class="btn btn-primary"
               type="button"
               @click="checkAuthSession"
             >
@@ -439,7 +439,7 @@ async function savePhoto(data: string) {
             {{ error }}
           </p>
           <button
-            class="btn login-submit w-100"
+            class="btn btn-primary"
             type="button"
             :disabled="busy"
             @click="signOut"
@@ -616,17 +616,19 @@ async function savePhoto(data: string) {
                 >
               </div>
 
-              <button class="btn login-submit" type="submit">
-                {{
-                  busy
-                    ? "Aguarde…"
-                    : action === "login"
-                      ? "Entrar"
-                      : action === "forgot"
-                        ? "Enviar instruções"
-                        : titles.register
-                }}
-              </button>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">
+                  {{
+                    busy
+                      ? "Aguarde…"
+                      : action === "login"
+                        ? "Entrar"
+                        : action === "forgot"
+                          ? "Enviar instruções"
+                          : titles.register
+                  }}
+                </button>
+              </div>
             </fieldset>
           </form>
 
@@ -897,28 +899,30 @@ async function savePhoto(data: string) {
               />
             </label>
           </template>
-          <button class="btn btn-primary" type="submit">
-            {{
-              busy
-                ? "Aguarde…"
-                : action === "activate"
-                  ? "Ativar conta"
-                  : action === "email" && !form.code
-                    ? "Enviar código"
-                    : "Salvar"
-            }}
-          </button>
+          <div class="form-actions">
+            <button
+              v-if="action === 'activate'"
+              type="button"
+              class="btn btn-outline-primary"
+              :disabled="busy || !form.email"
+              @click="resend"
+            >
+              Reenviar código de ativação
+            </button>
+            <button class="btn btn-primary" type="submit">
+              {{
+                busy
+                  ? "Aguarde…"
+                  : action === "activate"
+                    ? "Ativar conta"
+                    : action === "email" && !form.code
+                      ? "Enviar código"
+                      : "Salvar"
+              }}
+            </button>
+          </div>
         </fieldset>
       </ValidatedForm>
-      <button
-        v-if="action === 'activate'"
-        type="button"
-        class="btn btn-outline-primary mt-4"
-        :disabled="busy || !form.email"
-        @click="resend"
-      >
-        Reenviar código de ativação
-      </button>
       <nav v-if="!accountHeader" class="account-navigation">
         <RouterLink to="/p/login">Login</RouterLink
         ><RouterLink to="/p/cadastro">Criar conta</RouterLink
@@ -1216,23 +1220,6 @@ async function savePhoto(data: string) {
 .login-remember input {
   flex: none;
   margin-top: 0;
-}
-
-.login-submit {
-  --bs-btn-color: #fff;
-  --bs-btn-bg: #593690;
-  --bs-btn-border-color: #593690;
-  --bs-btn-hover-color: #fff;
-  --bs-btn-hover-bg: #472674;
-  --bs-btn-hover-border-color: #472674;
-  --bs-btn-active-color: #fff;
-  --bs-btn-active-bg: #3b205f;
-  --bs-btn-active-border-color: #3b205f;
-  --bs-btn-disabled-color: #fff;
-  --bs-btn-disabled-bg: #593690;
-  --bs-btn-disabled-border-color: #593690;
-  min-height: 3rem;
-  font-weight: 700;
 }
 
 .login-page :is(a, button, input):focus-visible {
