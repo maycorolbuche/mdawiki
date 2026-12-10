@@ -52,8 +52,12 @@ const studyMaterial = computed(() => {
     return null;
   }
 });
+const showPlusInvite = computed(
+  () => session.state.confirmed && !session.state.plus?.active,
+);
 const hasRelations = computed(
   () =>
+    Boolean(relations.value && showPlusInvite.value) ||
     [
       page.value?.categories,
       relations.value?.mentions,
@@ -490,7 +494,7 @@ function followArticleLink(event: MouseEvent) {
         <p v-else-if="!failed" role="status">Carregando artigo…</p>
       </div>
     </article>
-    <PageRelations v-if="relations" :page="relations" />
+    <PageRelations v-if="relations" :page="relations" :show-plus-invite="showPlusInvite" />
   </div>
 </template>
 
