@@ -537,6 +537,30 @@ test("password change shows a Bootstrap alert and focuses the invalid field", as
   expect(submitted).toBe(true);
 });
 
+test("Plus shows the returned order and opens Mercado Pago test checkout", async ({ page }) => {
+  let checkoutRequested = false;
+  await mock(page, (path, method, data) => {
+    if (path !== "/plus") return {};
+    if (method === "POST") {
+      expect(data).toEqual({ plan: "plus-3m" });
+      checkoutRequested = true;
+      return { checkout_url: "https://sandbox.mercadopago.com.br/checkout/fixture" };
+    }
+    return {
+      test_mode: true,
+      plans: [{ code: "plus-3m", name: "Plus por 3 meses", duration_months: 3, price_cents: 1990, currency: "BRL" }],
+      orders: [{ id: 42, name: "Plus por 3 meses", amount_cents: 1990, currency: "BRL", status: "pending", created_at: "2026-12-10T12:00:00Z" }],
+    };
+  }, true);
+  await page.route("https://sandbox.mercadopago.com.br/**", route => route.fulfill({ body: "Checkout de teste" }));
+  await page.goto("/p/plus?pedido=42");
+  await expect(page.getByRole("status").filter({ hasText: "Pedido 42" })).toHaveText(/Aguardando confirmação/);
+  await expect(page.getByRole("table")).toContainText("Aguardando confirmação");
+  await page.getByRole("button", { name: "Contratar", exact: true }).click();
+  await expect(page).toHaveURL("https://sandbox.mercadopago.com.br/checkout/fixture");
+  expect(checkoutRequested).toBe(true);
+});
+
 test("profile saves account fields through API and administration denies ordinary users", async ({
   page,
 }) => {
