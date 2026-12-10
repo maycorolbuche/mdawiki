@@ -259,6 +259,7 @@ watch(
     <main id="conteudo" class="main-content" tabindex="-1"><RouterView /></main>
     <footer class="site-footer">
       MDAWiki · A Wikipedia dos Desbravadores e Aventureiros
+      · <a href="mailto:contato@mda.wiki.br">contato@mda.wiki.br</a>
     </footer>
   </div>
 </template>
