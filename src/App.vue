@@ -123,8 +123,7 @@ watch(
           title="Faça uma Doação"
           ><span class="menu-symbol" aria-hidden="true"
             ><i class="bi bi-cash-stack"></i></span
-          ><span class="menu-text">Faça uma Doação</span
-          ><span class="donation-badge">Doar</span></RouterLink
+          ><span class="menu-text">Faça uma Doação</span></RouterLink
         >
         <section
           v-for="section in menuSections"
@@ -187,8 +186,13 @@ watch(
             aria-label="Materiais para Desenvolvedores, Plus"
             title="Materiais para Desenvolvedores"
           >
-            <span class="menu-symbol" aria-hidden="true"><i class="bi bi-code-slash"></i></span>
-            <span class="menu-text text-wrap">Materiais para Desenvolvedores <span class="badge text-bg-primary">Plus</span></span>
+            <span class="menu-symbol" aria-hidden="true"
+              ><i class="bi bi-code-slash"></i
+            ></span>
+            <span class="menu-text text-wrap"
+              >Materiais para Desenvolvedores
+              <span class="badge text-bg-warning">Plus</span></span
+            >
           </RouterLink>
           <RouterLink
             v-if="session.state.user"
@@ -267,8 +271,8 @@ watch(
     </aside>
     <main id="conteudo" class="main-content" tabindex="-1"><RouterView /></main>
     <footer class="site-footer">
-      MDAWiki · A Wikipedia dos Desbravadores e Aventureiros
-      · <a href="mailto:contato@mda.wiki.br">contato@mda.wiki.br</a>
+      MDAWiki · A Wikipedia dos Desbravadores e Aventureiros ·
+      <a href="mailto:contato@mda.wiki.br">contato@mda.wiki.br</a>
     </footer>
   </div>
 </template>

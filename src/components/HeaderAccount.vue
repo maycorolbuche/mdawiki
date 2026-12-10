@@ -140,9 +140,13 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", outside));
           >
         </li>
         <li>
-          <RouterLink class="dropdown-item" to="/p/materiais-para-desenvolvedores">
-            <i class="bi bi-code-slash" aria-hidden="true"></i> Materiais para Desenvolvedores
-            <span class="badge text-bg-primary ms-1">Plus</span>
+          <RouterLink
+            class="dropdown-item"
+            to="/p/materiais-para-desenvolvedores"
+          >
+            <i class="bi bi-code-slash" aria-hidden="true"></i> Materiais para
+            Desenvolvedores
+            <span class="badge text-bg-warning ms-1">Plus</span>
           </RouterLink>
         </li>
         <li v-if="session.state.user.role === 'admin'">
