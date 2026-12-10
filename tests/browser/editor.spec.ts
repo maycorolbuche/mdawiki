@@ -67,6 +67,20 @@ test("Markdown editor remounts through SPA navigation and fits mobile", async ({
   await expect(editor).toHaveText("Texto original");
 });
 
+test("Markdown editor grows with long content without internal scrolling", async ({ page }) => {
+  await setup(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/Teste/editar");
+  const editor = page.getByLabel("Código Markdown");
+  const scroller = page.locator(".markdown-editor .cm-scroller");
+  await expect(editor).toHaveText("Texto original");
+  await editor.fill(Array.from({ length: 100 }, (_, index) => `Linha ${index + 1}`).join("\n"));
+  await expect.poll(() => scroller.evaluate(element => element.clientHeight)).toBeGreaterThan(844);
+  await expect.poll(() => scroller.evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+  await editor.fill("Texto curto");
+  await expect.poll(() => scroller.evaluate(element => element.clientHeight)).toBeLessThan(844);
+});
+
 test("Salvar escurece e mantém o texto branco no hover", async ({ page }) => {
   await setup(page);
   await page.goto("/Teste/editar");

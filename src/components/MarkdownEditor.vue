@@ -474,5 +474,4 @@ async function add() {
 }
 .markdown-insert-modal { --bs-modal-width: 42rem; }
 .markdown-editor :deep(.cm-editor) { min-height: 20rem; }
-.markdown-editor :deep(.cm-scroller) { max-height: 65vh; }
 </style>
