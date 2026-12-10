@@ -128,3 +128,34 @@ test('SPA return shows cache during refresh and retains it on invalid response o
   release()
   await expect(page.locator('.alert.alert-warning')).toHaveCount(0)
 })
+
+test('home advertises Plus only to guests and readers without an active plan', async ({ page }) => {
+  const user = { ID: 1, NOME: 'Leitor', APELIDO: 'Leitor', NIVEL: 0 }
+  let session = { user: null as typeof user | null, csrf_token: 'test', plus: { active: false } }
+  let resolveSession: (() => void) | undefined
+  await page.route('http://127.0.0.1:8080/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/auth/session') && session.plus.active) {
+      await new Promise<void>(resolve => { resolveSession = resolve })
+    }
+    return route.fulfill({ headers, json: { data: path.endsWith('/home') ? home : session } })
+  })
+  const banner = page.getByRole('link', { name: /Conheça o MDAWiki Plus/ })
+  await page.goto('/')
+  await expect(banner).toHaveAttribute('href', '/p/plus')
+  await expect(banner.locator('img')).toBeVisible()
+  await expect.poll(() => banner.locator('img').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+
+  session = { ...session, user }
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Menu de Leitor' })).toBeVisible()
+  await expect(banner).toBeVisible()
+
+  session = { ...session, plus: { active: true } }
+  await page.reload()
+  await expect(banner).toHaveCount(0)
+  await expect.poll(() => Boolean(resolveSession)).toBe(true)
+  resolveSession!()
+  await expect(page.getByRole('button', { name: 'Menu de Leitor' })).toBeVisible()
+  await expect(banner).toHaveCount(0)
+})
