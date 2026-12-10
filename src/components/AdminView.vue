@@ -6,6 +6,7 @@ import AdminDisambiguationsView from "./AdminDisambiguationsView.vue";
 import AdminImagesView from "./AdminImagesView.vue";
 import AdminMissingPagesView from "./AdminMissingPagesView.vue";
 import AdminSubscribersView from "./AdminSubscribersView.vue";
+import AdminCommentsView from "./AdminCommentsView.vue";
 import AdminPagesView from "./AdminPagesView.vue";
 import AdminStatisticsView from "./AdminStatisticsView.vue";
 import AdminUsersView from "./AdminUsersView.vue";
@@ -63,6 +64,7 @@ const disambiguations = computed(() => route.meta.adminDisambiguations === true)
 const missingImages = computed(() => route.meta.adminMissingImages === true);
 const images = computed(() => route.meta.adminImages === true);
 const subscribers = computed(() => route.meta.adminSubscribers === true);
+const comments = computed(() => route.meta.adminComments === true);
 const missingPages = computed(() => route.meta.adminMissingPages === true);
 const uncategorizedPages = computed(() => route.meta.adminUncategorizedPages === true);
 const pages = computed(() => route.meta.adminPages === true);
@@ -203,6 +205,7 @@ watch(files, (enabled) => {
                     ? "Imagens inexistentes"
                     : uncategorizedPages ? "Páginas sem categoria"
                     : subscribers ? "Assinantes"
+                    : comments ? "Comentários"
                     : missingPages ? "Páginas inexistentes"
                     : disambiguations ? "Desambiguações"
                     : statistics ? "Estatísticas" : "Administração"
@@ -223,6 +226,7 @@ watch(files, (enabled) => {
         <AdminImagesView v-if="images" />
         <AdminMissingImagesView v-else-if="missingImages" />
         <AdminMissingPagesView v-else-if="missingPages" />
+        <AdminCommentsView v-else-if="comments" />
         <AdminSubscribersView v-else-if="subscribers" />
         <AdminPagesView v-else-if="pages || uncategorizedPages" :key="route.path" :uncategorized="uncategorizedPages" />
         <AdminDisambiguationsView v-else-if="disambiguations" />
@@ -237,6 +241,7 @@ watch(files, (enabled) => {
           <li><RouterLink to="/a/non-existent-pages">Páginas inexistentes</RouterLink></li>
           <li><RouterLink to="/a/disambiguations">Desambiguações</RouterLink></li>
           <li><RouterLink to="/a/subscribers">Assinantes</RouterLink></li>
+          <li><RouterLink to="/a/comments">Comentários</RouterLink></li>
           <li><RouterLink to="/a/users">Usuários</RouterLink></li>
           <li><RouterLink to="/a/files">Arquivos de mídia</RouterLink></li>
         </ul>
