@@ -5,11 +5,16 @@ import type { Snapshot } from '../types/page'
 import type { SessionClient } from '../services/session'
 
 type Format = 'json' | 'xml'
+const materials = [
+  { slug: 'especialidades', title: 'Especialidades de Desbravadores' },
+  { slug: 'especialidades-aventureiros', title: 'Especialidades de Aventureiros' },
+] as const
+type Material = typeof materials[number]
 const route = useRoute()
 const snapshot = inject<Snapshot>('snapshot')!
 const session = inject<SessionClient>('session')!
 const formats: Format[] = ['json', 'xml']
-const busy = ref<Format>()
+const busy = ref<{ slug: Material['slug']; format: Format }>()
 const error = ref('')
 const access = ref<'login' | 'plus'>()
 
@@ -17,13 +22,13 @@ onMounted(() => {
   document.title = 'Materiais para Desenvolvedores — MDAWiki'
 })
 
-async function download(format: Format) {
+async function download(material: Material, format: Format) {
   if (busy.value) return
-  busy.value = format
+  busy.value = { slug: material.slug, format }
   error.value = ''
   access.value = undefined
   try {
-    const url = snapshot.apiBaseUrl.replace(/\/$/, '') + '/v1/developer-materials/especialidades?format=' + format
+    const url = snapshot.apiBaseUrl.replace(/\/$/, '') + '/v1/developer-materials/' + material.slug + '?format=' + format
     const response = await fetch(url, {
       credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(30000),
     })
@@ -45,7 +50,7 @@ async function download(format: Format) {
     const file = URL.createObjectURL(await response.blob())
     const link = document.createElement('a')
     link.href = file
-    link.download = 'mdawiki-especialidades.' + format
+    link.download = 'mdawiki-' + material.slug + '.' + format
     document.body.append(link)
     link.click()
     link.remove()
@@ -76,19 +81,24 @@ async function download(format: Format) {
           :to="{ path: '/p/login', query: { redirect: route.fullPath } }">Fazer login</RouterLink>
         <RouterLink v-else-if="access === 'plus'" class="ms-1" to="/p/plus">Conheça o Plus</RouterLink>
       </div>
-      <section class="card" aria-labelledby="developer-specialties">
-        <div class="card-body">
-          <h2 id="developer-specialties" class="h5">Especialidades</h2>
-          <p>Páginas públicas da categoria Especialidades, com título, endereço e conteúdo em Markdown.</p>
-          <div class="d-flex flex-wrap gap-2">
-            <button v-for="format in formats" :key="format" type="button" class="btn btn-outline-primary"
-              :disabled="Boolean(busy)" @click="download(format)">
-              <i class="bi bi-download me-1" aria-hidden="true"></i>
-              {{ busy === format ? 'Preparando ' + format.toUpperCase() + '…' : 'Baixar ' + format.toUpperCase() }}
-            </button>
-          </div>
+      <div class="row g-3">
+        <div v-for="material in materials" :key="material.slug" class="col-md-6">
+          <section class="card h-100" :aria-labelledby="'developer-' + material.slug">
+            <div class="card-body">
+              <h2 :id="'developer-' + material.slug" class="h5">{{ material.title }}</h2>
+              <p>Páginas públicas com conteúdo em Markdown e metadados da especialidade.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <button v-for="format in formats" :key="format" type="button" class="btn btn-outline-primary"
+                  :disabled="Boolean(busy)" @click="download(material, format)">
+                  <i class="bi bi-download me-1" aria-hidden="true"></i>
+                  {{ busy?.slug === material.slug && busy?.format === format
+                    ? 'Preparando ' + format.toUpperCase() + '…' : 'Baixar ' + format.toUpperCase() }}
+                </button>
+              </div>
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
     </div>
   </article>
 </template>
