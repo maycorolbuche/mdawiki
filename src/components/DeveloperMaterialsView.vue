@@ -2,10 +2,12 @@
 import { inject, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import type { Snapshot } from '../types/page'
+import type { SessionClient } from '../services/session'
 
 type Format = 'json' | 'xml'
 const route = useRoute()
 const snapshot = inject<Snapshot>('snapshot')!
+const session = inject<SessionClient>('session')!
 const formats: Format[] = ['json', 'xml']
 const busy = ref<Format>()
 const error = ref('')
@@ -60,10 +62,14 @@ async function download(format: Format) {
   <article class="card article-card">
     <div class="article-body">
       <h1>Materiais para Desenvolvedores</h1>
-      <p class="alert alert-info">
-        <span class="badge text-bg-primary me-1">Plus</span>
-        Os downloads desta página são exclusivos para assinantes Plus.
-      </p>
+      <div class="alert alert-info d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span>
+          <span class="badge text-bg-primary me-1">Plus</span>
+          Os downloads desta página são exclusivos para assinantes Plus.
+        </span>
+        <RouterLink v-if="session.state.confirmed && !session.state.plus?.active"
+          class="btn btn-sm btn-primary" to="/p/plus">Contratar Plus</RouterLink>
+      </div>
       <div v-if="error" class="alert alert-danger" role="alert">
         {{ error }}
         <RouterLink v-if="access === 'login'" class="ms-1"
