@@ -720,7 +720,26 @@ async function savePhoto(data: string) {
       <p v-if="message" class="alert alert-success" role="status">
         {{ message }}
       </p>
-      <p v-if="loginRequired">
+      <section
+        v-if="loginRequired && action === 'plus'"
+        class="card border-warning-subtle bg-warning-subtle"
+        aria-labelledby="plus-guest-heading"
+      >
+        <div class="card-body p-3 p-md-4">
+          <h2 id="plus-guest-heading" class="h5 text-body">
+            <i class="bi bi-stars me-1" aria-hidden="true"></i> Conheça os planos do Plus
+          </h2>
+          <p class="mb-3">Faça login ou cadastre-se para conhecer os planos e navegar sem anúncios.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <RouterLink
+              class="btn btn-primary"
+              :to="{ path: '/p/login', query: { redirect: route.fullPath } }"
+            >Fazer login</RouterLink>
+            <RouterLink class="btn btn-outline-secondary" to="/p/cadastro">Criar conta</RouterLink>
+          </div>
+        </div>
+      </section>
+      <p v-else-if="loginRequired">
         Entre para acessar sua conta.
         <RouterLink
           :to="{ path: '/p/login', query: { redirect: route.fullPath } }"
@@ -911,7 +930,7 @@ async function savePhoto(data: string) {
           </div>
         </fieldset>
       </ValidatedForm>
-      <nav v-if="!accountHeader" class="account-navigation">
+      <nav v-if="!accountHeader && action !== 'plus'" class="account-navigation">
         <RouterLink to="/p/login">Login</RouterLink
         ><RouterLink to="/p/cadastro">Criar conta</RouterLink
         ><RouterLink to="/p/esqueci-minha-senha">Esqueci minha senha</RouterLink
