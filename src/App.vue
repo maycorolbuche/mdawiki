@@ -182,6 +182,15 @@ watch(
         <section class="menu-section">
           <h2>Sistema</h2>
           <RouterLink
+            class="menu-link"
+            to="/p/materiais-para-desenvolvedores"
+            aria-label="Materiais para Desenvolvedores, Plus"
+            title="Materiais para Desenvolvedores"
+          >
+            <span class="menu-symbol" aria-hidden="true"><i class="bi bi-code-slash"></i></span>
+            <span class="menu-text text-wrap">Materiais para Desenvolvedores <span class="badge text-bg-primary">Plus</span></span>
+          </RouterLink>
+          <RouterLink
             v-if="session.state.user"
             class="menu-link"
             to="/p/criar"
