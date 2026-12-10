@@ -77,7 +77,7 @@ onMounted(() => void load(Boolean(route.query.pedido)));
         <article class="card h-100">
           <div class="card-body">
             <h4 class="h6">{{ plan.name }}</h4>
-            <p>{{ money(plan.price_cents, plan.currency) }} por {{ plan.duration_months }} meses</p>
+            <p>{{ money(plan.price_cents, plan.currency) }} por {{ plan.duration_months }} {{ plan.duration_months === 1 ? "mês" : "meses" }}</p>
             <div class="form-actions">
               <button class="btn btn-primary" type="button" :disabled="Boolean(pendingPlan)" @click="checkout(plan)">
                 {{ pendingPlan === plan.code ? "Abrindo checkout…" : api.state.plus?.active ? "Renovar" : "Contratar" }}
