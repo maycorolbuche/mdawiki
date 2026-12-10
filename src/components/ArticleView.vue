@@ -17,6 +17,7 @@ import {
   userRole,
   type SessionClient,
 } from "../services/session";
+import ArticleComments from "./ArticleComments.vue";
 import PageRelations from "./PageRelations.vue";
 import type { MissingPage, Page, Snapshot } from "../types/page";
 
@@ -478,6 +479,11 @@ function followArticleLink(event: MouseEvent) {
               </li>
             </ul>
           </section>
+          <ArticleComments
+            v-if="!page.redirect_slug && !page.read_only"
+            :key="page.slug"
+            :slug="page.slug"
+          />
         </template>
         <template v-else-if="missing">
           <h1>{{ missing.title }}</h1>
