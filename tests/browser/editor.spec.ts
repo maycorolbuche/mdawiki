@@ -77,6 +77,12 @@ test("Markdown editor grows with long content without internal scrolling", async
   await editor.fill(Array.from({ length: 100 }, (_, index) => `Linha ${index + 1}`).join("\n"));
   await expect.poll(() => scroller.evaluate(element => element.clientHeight)).toBeGreaterThan(844);
   await expect.poll(() => scroller.evaluate(element => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+  const actions = page.locator("#frm_edit .form-actions");
+  await expect(actions).toHaveCSS("position", "sticky");
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(() => actions.evaluate(element => element.getBoundingClientRect().bottom))
+    .toBeLessThanOrEqual(844);
+  await expect(actions.getByRole("button", { name: "Salvar", exact: true })).toBeInViewport();
   await editor.fill("Texto curto");
   await expect.poll(() => scroller.evaluate(element => element.clientHeight)).toBeLessThan(844);
 });

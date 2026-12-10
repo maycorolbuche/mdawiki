@@ -666,7 +666,7 @@ async function removeImage() {
                 :key="slug"
                 :disabled="busy"
               />
-              <div class="form-actions mt-2">
+              <div class="form-actions editor-form-actions mt-2">
                 <button
                   v-if="aiAvailable && api.state.user && !redirectSlug"
                   type="button"
@@ -1034,6 +1034,14 @@ async function removeImage() {
 </template>
 
 <style scoped>
+.editor-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: rgba(255, 255, 255, .7);
+  backdrop-filter: blur(1px);
+}
+
 .template-summary {
   white-space: pre-line;
   overflow-wrap: anywhere;
