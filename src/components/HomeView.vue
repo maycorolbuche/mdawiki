@@ -70,6 +70,20 @@ onMounted(() => {
 </script>
 
 <template>
+  <RouterLink
+    v-if="api.state.confirmed && !api.state.plus?.active"
+    to="/p/plus"
+    class="d-block mb-4"
+  >
+    <img
+      :src="`${base}assets/banner-mdawiki-plus.webp`"
+      alt="Conheça o MDAWiki Plus. Navegue sem anúncios e ajude a manter a MDAWiki."
+      class="img-fluid w-100 rounded"
+      width="1500"
+      height="500"
+      decoding="async"
+    />
+  </RouterLink>
   <div class="wiki-home" :aria-busy="loading">
     <div class="home-cover">
       <img
@@ -84,21 +98,6 @@ onMounted(() => {
       />
     </div>
     <h1 class="home-title">A Wikipedia dos Desbravadores e Aventureiros</h1>
-
-    <RouterLink
-      v-if="api.state.confirmed && !api.state.plus?.active"
-      to="/p/plus"
-      class="d-block mb-4"
-    >
-      <img
-        :src="`${base}assets/banner-mdawiki-plus.webp`"
-        alt="Conheça o MDAWiki Plus. Navegue sem anúncios e ajude a manter a MDAWiki."
-        class="img-fluid w-100 rounded"
-        width="1500"
-        height="500"
-        decoding="async"
-      />
-    </RouterLink>
 
     <p v-if="loading" class="home-loading" role="status">
       <span
@@ -189,11 +188,7 @@ onMounted(() => {
         />
       </div>
     </div>
-    <div
-      v-if="failed"
-      class="alert alert-warning mt-1"
-      role="status"
-    >
+    <div v-if="failed" class="alert alert-warning mt-1" role="status">
       {{
         hasData
           ? "Não foi possível atualizar a página inicial. Exibindo os dados salvos."
