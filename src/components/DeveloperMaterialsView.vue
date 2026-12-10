@@ -82,7 +82,7 @@ async function download(material: Material, format: Format) {
         <RouterLink v-else-if="access === 'plus'" class="ms-1" to="/p/plus">Conheça o Plus</RouterLink>
       </div>
       <div class="row g-3">
-        <div v-for="material in materials" :key="material.slug" class="col-md-6">
+        <div v-for="material in materials" :key="material.slug" class="col-12">
           <section class="card h-100" :aria-labelledby="'developer-' + material.slug">
             <div class="card-body">
               <h2 :id="'developer-' + material.slug" class="h5">{{ material.title }}</h2>
