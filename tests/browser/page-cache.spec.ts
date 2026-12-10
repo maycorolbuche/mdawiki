@@ -34,6 +34,7 @@ test('returning and reloading show cached article while API refresh is pending',
 test('404 evicts the cached article and a 503 preserves it', async ({ page }) => {
   let status = 200
   await page.route('http://127.0.0.1:8080/**', route => {
+    if (new URL(route.request().url()).pathname.endsWith('/comments')) return route.fulfill({ headers, json: { data: { items: [], next: null } } })
     if (!route.request().url().includes('/v1/pages/')) return route.fulfill({ headers, json: { data: { user: null, csrf_token: 'test' } } })
     return route.fulfill({ headers, status, json: status === 200 ? { data: { id: 'A', slug: 'Cache_A', title: 'Cache A', html: '<p>Conteúdo em cache</p>', description: '', updated_at: null, canonical_url: '' } } : { error: { code: 'error' } } })
   })
@@ -58,6 +59,7 @@ test('API slug replaces case and accent variants without refetch, keeping query/
   await page.route('http://127.0.0.1:8080/**', async route => {
     const request = route.request(), url = new URL(request.url())
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...headers, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'Accept, Content-Type, X-CSRF-Token' } })
+    if (url.pathname.endsWith('/comments')) return route.fulfill({ headers, json: { data: { items: [], next: null } } })
     if (url.pathname.startsWith('/v1/pages/')) {
       reads++
       return route.fulfill({ headers, json: { data: { id: 'flor', slug: canonical, title: 'Floricultura', html: '<p id="secao">Conteúdo canônico</p>', description: '', canonical_url: 'https://mda.wiki.br/' + canonical + '/' } } })

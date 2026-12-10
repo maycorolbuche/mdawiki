@@ -32,6 +32,10 @@ test('new article loads through HTTP 404 without redirecting away from original 
 
 test('API 404 removes stale snapshot, but 503 preserves it with retry', async ({ page }) => {
   await page.route('http://127.0.0.1:8080/**', route => route.fulfill({ headers: { 'access-control-allow-origin': 'http://127.0.0.1:4173' }, status: 503, json: { error: { code: 'service_unavailable' } } }))
+  await page.route(/\/v1\/pages\/[^/]+\/comments(?:\?|$)/, route => route.fulfill({
+    headers: { 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true' },
+    json: { data: { items: [], next: null } },
+  }))
   await page.goto('/Especialidade_de_C%C3%A3es/')
   await expect(page.getByRole('alert')).toContainText('Exibindo o conteúdo publicado')
   await expect(page.locator('.wiki-content')).toContainText('Conteúdo publicado na build.')
@@ -66,6 +70,10 @@ test('every client-side article navigation fetches fresh API content', async ({ 
     if (route.request().url().includes('/v1/pages/')) calls++
     return route.fulfill({ headers: { 'access-control-allow-origin': 'http://127.0.0.1:4173' }, json: { data: { ...article, slug: route.request().url().includes('/v1/pages/') ? decodeURIComponent(new URL(route.request().url()).pathname.split('/').at(-1)!) : article.slug, html: '<a href="https://mda.wiki.br/Novo/">Outro artigo</a>' } } })
   })
+  await page.route(/\/v1\/pages\/[^/]+\/comments(?:\?|$)/, route => route.fulfill({
+    headers: { 'access-control-allow-origin': 'http://127.0.0.1:4173', 'access-control-allow-credentials': 'true' },
+    json: { data: { items: [], next: null } },
+  }))
   await page.goto('/Especialidade_de_C%C3%A3es/')
   await page.getByRole('link', { name: 'Outro artigo' }).click()
   await expect(page).toHaveURL(/\/Novo\/$/)
