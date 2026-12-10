@@ -69,7 +69,7 @@
   gap: 0.5rem;
 }
 
-.form-actions > .btn {
+.form-actions>.btn {
   min-width: min(110px, 100%);
 }
 
@@ -90,8 +90,8 @@
   gap: 6px;
 }
 
-.account-fields > .form-actions,
-.user-filters > .form-actions {
+.account-fields>.form-actions,
+.user-filters>.form-actions {
   grid-column: 1 / -1;
 }
 
@@ -146,7 +146,12 @@
   color: #fff;
   background: linear-gradient(120deg, #253951, #365675);
 }
-.article-card .profile-header h1 { color: inherit; overflow-wrap: anywhere; }
+
+.article-card .profile-header h1 {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
 .profile-avatar {
   width: 104px;
   height: 104px;
@@ -154,7 +159,11 @@
   background: #e6edf5;
   color: #365675;
 }
-.place-avatar { place-items: center; font-size: 3rem; }
+
+.place-avatar {
+  place-items: center;
+  font-size: 3rem;
+}
 
 .user-filters {
   display: grid;
@@ -460,14 +469,6 @@ summary:focus-visible {
 
 .donation-link {
   min-height: 43px;
-}
-
-.donation-badge {
-  margin-left: auto;
-  background: #4a89dc;
-  border-radius: 2px;
-  padding: 0 5px;
-  font-size: 11px;
 }
 
 .home-link {
@@ -801,6 +802,12 @@ summary:focus-visible {
   margin-bottom: 20px;
 }
 
+.comments {
+  margin: 0 -50px;
+  padding: 20px 50px 40px 50px;
+  border-top: 1px solid #eee;
+}
+
 .article-list {
   columns: 280px;
   padding-left: 20px;
@@ -877,7 +884,7 @@ summary:focus-visible {
     opacity: 0;
   }
 
-  .menu-collapsed .site-menu:not(:hover):not(:has(:focus-visible)) :is(.menu-caret, .donation-badge) {
+  .menu-collapsed .site-menu:not(:hover):not(:has(:focus-visible)) :is(.menu-caret) {
     display: none;
   }
 

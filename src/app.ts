@@ -13,6 +13,7 @@ const PublicProfileView = () => import('./components/PublicProfileView.vue')
 const ImageView = () => import('./components/ImageView.vue')
 const WorkspaceView = () => import('./components/WorkspaceView.vue')
 const DisambiguationView = () => import('./components/DisambiguationView.vue')
+const DeveloperMaterialsView = () => import('./components/DeveloperMaterialsView.vue')
 const DirectoryView = () => import('./components/DirectoryView.vue')
 
 export function createApplication(snapshot: Snapshot, server = false, hydrate = true) {
@@ -27,6 +28,7 @@ export function createApplication(snapshot: Snapshot, server = false, hydrate = 
         component: AccountView,
         meta: { action, authLayout: ['login', 'register', 'forgot'].includes(action) },
       })),
+      { path: '/p/materiais-para-desenvolvedores', component: DeveloperMaterialsView },
       { path: '/p/busca/:term?', component: DirectoryView, meta: { action: 'search' } },
       { path: '/l', component: DirectoryView, meta: { action: 'list-index' } },
       ...publicLists.map(list => ({ path: `/l/${list.slug}`, component: DirectoryView,
