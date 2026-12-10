@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PlusPurchase from "./PlusPurchase.vue";
 import PasswordInput from "./PasswordInput.vue";
 import ValidatedForm from "./ValidatedForm.vue";
 import PlusBadge from "./PlusBadge.vue";
@@ -746,19 +747,7 @@ async function savePhoto(data: string) {
               </div>
             </div>
           </section>
-          <section class="col-12 col-lg-6" aria-labelledby="plus-purchase">
-            <div class="card h-100">
-              <div class="card-body">
-                <h3 id="plus-purchase" class="h5 card-title">
-                  Contratar o Plus
-                </h3>
-                <p>Use a MDAWiki sem anúncios com o plano Plus.</p>
-                <p class="mb-0">
-                  A contratação online ainda não está disponível.
-                </p>
-              </div>
-            </div>
-          </section>
+          <div class="col-12"><PlusPurchase /></div>
         </div>
       </template>
       <ValidatedForm
