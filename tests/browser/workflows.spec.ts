@@ -1557,43 +1557,47 @@ test("administrators confirm before removing missing page references", async ({ 
   await expect(remove).toHaveCount(0);
 });
 
-test("visitors can read a comment thread and signed-in readers can reply", async ({ page }) => {
-  const thread = {
-    id: "1", author: "Leitor Plus", photo: null, profile_id: "a".repeat(32),
-    plus: true, body: "Comentário de exemplo", reply_to: null, deleted: false, edited: true,
-    created_at: "2026-12-10T15:00:00Z", can_edit: false, can_delete: false,
-    replies: [] as object[],
-  };
-  let authenticated = false;
-  const article = {
-    id: "1", slug: "Teste", title: "Teste", html: "<p>Artigo de teste.</p>",
-    canonical_url: "https://mda.wiki.br/Teste/",
-  };
-  await mock(page, (path, method, data) => {
-    if (path.endsWith("/comments")) {
-      if (method === "POST") {
-        expect(data).toEqual({ action: "new", body: "Minha resposta", parent_id: "1" });
-        thread.replies.push({ ...thread, id: "2", body: data.body, author: user.NOME, plus: false, edited: false, replies: [] });
-        return { id: "2" };
+test.describe("Horário local dos comentários", () => {
+  test.use({ timezoneId: "America/New_York" });
+
+  test("visitors can read a comment thread and signed-in readers can reply", async ({ page }) => {
+    const thread = {
+      id: "1", author: "Leitor Plus", photo: null, profile_id: "a".repeat(32),
+      plus: true, body: "Comentário de exemplo", reply_to: null, deleted: false, edited: true,
+      created_at: "2026-12-10T15:00:00Z", can_edit: false, can_delete: false,
+      replies: [] as object[],
+    };
+    let authenticated = false;
+    const article = {
+      id: "1", slug: "Teste", title: "Teste", html: "<p>Artigo de teste.</p>",
+      canonical_url: "https://mda.wiki.br/Teste/",
+    };
+    await mock(page, (path, method, data) => {
+      if (path.endsWith("/comments")) {
+        if (method === "POST") {
+          expect(data).toEqual({ action: "new", body: "Minha resposta", parent_id: "1" });
+          thread.replies.push({ ...thread, id: "2", body: data.body, author: user.NOME, plus: false, edited: false, replies: [] });
+          return { id: "2" };
+        }
+        return { items: [thread], next: null };
       }
-      return { items: [thread], next: null };
-    }
-    return { ...article, is_public: true };
+      return { ...article, is_public: true };
+    });
+    await page.route("http://127.0.0.1:8080/v1/auth/session", route =>
+      route.fulfill({ headers, json: { data: { user: authenticated ? user : null, csrf_token: "csrf-comments" } } }),
+    );
+    await page.goto("/Teste/?comment=1#comentario-1");
+    const comments = page.getByRole("region", { name: "Comentários" });
+    await expect(comments.getByText("Comentário de exemplo")).toBeVisible();
+    await expect(comments.getByText("Editado")).toBeVisible();
+    await expect(comments.locator("time")).toHaveText("10/12/2026 10:00:00");
+    await expect(comments.getByRole("link", { name: "Entre para comentar" })).toBeVisible();
+    await expect(comments.getByRole("button", { name: "Responder" })).toHaveCount(0);
+    authenticated = true;
+    await page.reload();
+    await comments.getByRole("button", { name: "Responder" }).click();
+    await comments.getByLabel("Escreva sua resposta").fill("Minha resposta");
+    await comments.getByRole("button", { name: "Publicar resposta" }).click();
+    await expect(comments.getByText("Minha resposta")).toBeVisible();
   });
-  await page.route("http://127.0.0.1:8080/v1/auth/session", route =>
-    route.fulfill({ headers, json: { data: { user: authenticated ? user : null, csrf_token: "csrf-comments" } } }),
-  );
-  await page.goto("/Teste/?comment=1#comentario-1");
-  const comments = page.getByRole("region", { name: "Comentários" });
-  await expect(comments.getByText("Comentário de exemplo")).toBeVisible();
-  await expect(comments.getByText("Editado")).toBeVisible();
-  await expect(comments.locator("time")).toHaveText("10/12/2026 12:00:00");
-  await expect(comments.getByRole("link", { name: "Entre para comentar" })).toBeVisible();
-  await expect(comments.getByRole("button", { name: "Responder" })).toHaveCount(0);
-  authenticated = true;
-  await page.reload();
-  await comments.getByRole("button", { name: "Responder" }).click();
-  await comments.getByLabel("Escreva sua resposta").fill("Minha resposta");
-  await comments.getByRole("button", { name: "Publicar resposta" }).click();
-  await expect(comments.getByText("Minha resposta")).toBeVisible();
 });
