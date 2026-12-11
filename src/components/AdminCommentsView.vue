@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { inject, onMounted, ref } from 'vue'
 import type { SessionClient } from '../services/session'
-import { formatBrasiliaDateTime } from '../services/revision-date'
+import { formatLocalDateTime } from '../services/revision-date'
 
 type Comment = {
   id: string
@@ -54,14 +54,14 @@ onMounted(() => { void load() })
       <span v-else>{{ comment.title }}</span>
       <span v-if="comment.deleted_at" class="badge text-bg-secondary ms-2">Excluído</span>
     </h2>
-    <p class="small text-body-secondary mb-2">#{{ comment.id }} · {{ comment.author }} · {{ formatBrasiliaDateTime(comment.created_at) }}</p>
+    <p class="small text-body-secondary mb-2">#{{ comment.id }} · {{ comment.author }} · {{ formatLocalDateTime(comment.created_at) }}</p>
     <p class="comment-text mb-2">{{ comment.body }}</p>
-    <p v-if="comment.deleted_at" class="small text-body-secondary mb-2">Excluído em {{ formatBrasiliaDateTime(comment.deleted_at) }}</p>
+    <p v-if="comment.deleted_at" class="small text-body-secondary mb-2">Excluído em {{ formatLocalDateTime(comment.deleted_at) }}</p>
     <details v-if="comment.history.length">
       <summary>Versões anteriores ({{ comment.history.length }})</summary>
       <ol class="mt-2 mb-0">
         <li v-for="(revision, index) in comment.history" :key="index">
-          <time class="small text-body-secondary" :datetime="revision.datetime">{{ formatBrasiliaDateTime(revision.datetime) }}</time>
+          <time class="small text-body-secondary" :datetime="revision.datetime">{{ formatLocalDateTime(revision.datetime) }}</time>
           <p class="comment-text">{{ revision.comment }}</p>
         </li>
       </ol>
