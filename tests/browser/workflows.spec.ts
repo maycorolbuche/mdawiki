@@ -1587,6 +1587,7 @@ test("visitors can read a comment thread and signed-in readers can reply", async
   const comments = page.getByRole("region", { name: "Comentários" });
   await expect(comments.getByText("Comentário de exemplo")).toBeVisible();
   await expect(comments.getByText("Editado")).toBeVisible();
+  await expect(comments.locator("time")).toHaveText("10/12/2026 12:00:00");
   await expect(comments.getByRole("link", { name: "Entre para comentar" })).toBeVisible();
   await expect(comments.getByRole("button", { name: "Responder" })).toHaveCount(0);
   authenticated = true;
