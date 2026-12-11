@@ -1563,7 +1563,7 @@ test.describe("Horário local dos comentários", () => {
   test("visitors can read a comment thread and signed-in readers can reply", async ({ page }) => {
     const thread = {
       id: "1", author: "Leitor Plus", photo: null, profile_id: "a".repeat(32),
-      plus: true, body: "Comentário de exemplo", reply_to: null, deleted: false, edited: true,
+      plus: true, body: "Comentário de exemplo: (http://127.0.0.1:4173/Teste/), exemplo.org e leitor@example.org. <b>Texto</b>", reply_to: null, deleted: false, edited: true,
       created_at: "2026-12-10T15:00:00Z", can_edit: false, can_delete: false,
       replies: [] as object[],
     };
@@ -1589,6 +1589,15 @@ test.describe("Horário local dos comentários", () => {
     await page.goto("/Teste/?comment=1#comentario-1");
     const comments = page.getByRole("region", { name: "Comentários" });
     await expect(comments.getByText("Comentário de exemplo")).toBeVisible();
+    const internal = comments.getByRole("link", { name: "http://127.0.0.1:4173/Teste/" });
+    await expect(internal).toHaveAttribute("href", "http://127.0.0.1:4173/Teste/");
+    await expect(internal).not.toHaveAttribute("target");
+    const external = comments.getByRole("link", { name: "exemplo.org", exact: true });
+    await expect(external).toHaveAttribute("href", "https://exemplo.org/");
+    await expect(external).toHaveAttribute("target", "_blank");
+    await expect(external).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(comments.getByRole("link", { name: "leitor@example.org" })).toHaveAttribute("href", "mailto:leitor@example.org");
+    await expect(comments.getByText("<b>Texto</b>")).toBeVisible();
     await expect(comments.getByText("Editado")).toBeVisible();
     await expect(comments.locator("time")).toHaveText("10/12/2026 10:00:00");
     await expect(comments.getByRole("link", { name: "Entre para comentar" })).toBeVisible();

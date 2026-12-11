@@ -2,6 +2,7 @@
 import { inject, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import type { SessionClient } from "../services/session";
+import { commentLinks } from "../services/comment-links";
 import { formatLocalDateTime } from "../services/revision-date";
 import AuthorAvatar from "./AuthorAvatar.vue";
 import PlusBadge from "./PlusBadge.vue";
@@ -25,6 +26,7 @@ type Thread = Comment & { replies: Comment[] };
 const props = defineProps<{ slug: string }>();
 const api = inject<SessionClient>("session")!;
 const route = useRoute();
+const hostname = typeof window === "undefined" ? "" : window.location.hostname;
 const endpoint = "/pages/" + encodeURIComponent(props.slug) + "/comments";
 const threads = ref<Thread[]>([]);
 const next = ref<string | null>(null);
@@ -205,7 +207,12 @@ async function save(
           <p v-if="comment.reply_to" class="mb-1 small text-body-secondary">
             Em resposta a {{ comment.reply_to }}
           </p>
-          <p class="comment-text mb-2">{{ comment.body }}</p>
+          <p class="comment-text mb-2"><template v-for="(part, index) in commentLinks(comment.body ?? '', hostname)" :key="index"><a
+              v-if="part.href"
+              :href="part.href"
+              :target="part.external ? '_blank' : undefined"
+              :rel="part.external ? 'noopener noreferrer' : undefined"
+            >{{ part.text }}</a><template v-else>{{ part.text }}</template></template></p>
           <div v-if="api.state.user" class="d-flex flex-wrap gap-3">
             <button
               type="button"
