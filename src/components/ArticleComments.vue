@@ -2,7 +2,7 @@
 import { inject, nextTick, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import type { SessionClient } from "../services/session";
-import { formatRevisionDate } from "../services/revision-date";
+import { formatBrasiliaDateTime } from "../services/revision-date";
 import AuthorAvatar from "./AuthorAvatar.vue";
 import PlusBadge from "./PlusBadge.vue";
 
@@ -196,7 +196,7 @@ async function save(
               >
               <small class="d-block text-body-secondary">
                 <time :datetime="comment.created_at">{{
-                  formatRevisionDate(comment.created_at)
+                  formatBrasiliaDateTime(comment.created_at)
                 }}</time>
                 <span v-if="comment.edited"> · Editado</span>
               </small>
