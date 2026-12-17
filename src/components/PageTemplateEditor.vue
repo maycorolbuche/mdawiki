@@ -14,6 +14,7 @@ const options = computed(() => (Object.keys(templateLabels) as TemplateType[])
 
 const adventurerAreas = {
   AM: "Artes Manuais",
+  AC: "Atividades Comunitárias",
   AE: "Atividades Espirituais",
   AR: "Atividades Recreativas",
   EN: "Estudos da Natureza",
