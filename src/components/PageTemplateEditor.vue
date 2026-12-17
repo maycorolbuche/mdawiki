@@ -99,7 +99,7 @@ function addPosition(item: PageTemplate) {
       </template>
       <template v-else>
         <template v-for="(label, key) in honorFields" :key="key">
-          <label v-if="!['level', 'year', 'origin_institution'].includes(key)
+          <label v-if="!['level', 'year'].includes(key)
             || (item.template === 'pathfinder_honor' && (key !== 'level' || !item.meta.master))"
             class="form-label d-block">
             {{ label }}
@@ -108,8 +108,9 @@ function addPosition(item: PageTemplate) {
               <option value="">Sem área</option>
               <option v-for="(label, area) in (item.template === 'pathfinder_honor' ? pathfinderAreas : adventurerAreas)" :key="area" :value="area">{{ label }}</option>
             </select>
-            <select v-else-if="item.template === 'pathfinder_honor' && key === 'origin_institution'"
-              v-model="item.meta.origin_institution" class="form-select form-select-sm">
+            <select v-else-if="key === 'origin_institution'"
+              :value="item.meta.origin_institution ?? ''" class="form-select form-select-sm"
+              @change="item.meta.origin_institution = ($event.target as HTMLSelectElement).value">
               <option value="">Não informada</option>
               <option v-if="typeof item.meta.origin_institution === 'string' && item.meta.origin_institution
                 && !originInstitutions.includes(item.meta.origin_institution)"
