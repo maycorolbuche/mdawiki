@@ -270,7 +270,7 @@ test("the editor saves one card of each template type and repeatable positions",
   const adventurer = page.locator(".relation-panel").filter({
     has: page.getByRole("button", { name: "Remover Especialidade de Aventureiros" }),
   });
-  await adventurer.getByLabel("Área").selectOption({ label: "Artes Manuais" });
+  await adventurer.getByLabel("Área").selectOption({ label: "Atividades Comunitárias" });
   await expect(adventurer.getByLabel("Esquema de cores")).toHaveCount(0);
   await adventurer.getByLabel("Ícone (nome da imagem)").fill("Sample");
   await adventurer.getByLabel("Código").fill("005");
@@ -325,7 +325,7 @@ test("the editor saves one card of each template type and repeatable positions",
   await expect(page).toHaveURL(/\/Teste\/$/);
   expect(writes.find(write => write.path.endsWith("/pages/Teste"))?.body.templates).toMatchObject([
     { template: "person", meta: { birth_date: "1827-11-26", positions: [{ title: "Cargo A" }, { title: "Cargo B" }] } },
-    { template: "adventurer_honor", meta: { is_obsolete: true, area_code: "AM", code: 5, origin_institution: "Divisão Sul-Americana" } },
+    { template: "adventurer_honor", meta: { is_obsolete: true, area_code: "AC", code: 5, origin_institution: "Divisão Sul-Americana" } },
     { template: "pathfinder_honor", meta: { origin_institution: "Divisão Sul do Pacífico" } },
   ]);
 });
