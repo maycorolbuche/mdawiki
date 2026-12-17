@@ -13,7 +13,7 @@ export const menuSections: { title: string; items: MenuItem[] }[] = [
   ] },
   { title: 'Aventureiros', items: [
     { title: 'Classes', icon: 'classe_avt', children: [...links(['Abelhinhas Laboriosas', 'Luminares', 'Edificadores', 'Mãos Ajudadoras'], 'Cartão de '), { title: 'Líder', slug: 'Cartão_de_Líder_de_Aventureiros' }] },
-    { title: 'Especialidades', icon: 'especialidade_avt', children: [...links(['Artes Manuais', 'Atividades Espirituais']), ...['Atividades Recreativas', 'Estudos da Natureza', 'Habilidades Domésticas'].map(title => ({ title, slug: title.replaceAll(' ', '_') + '_(aventureiros)' }))] },
+    { title: 'Especialidades', icon: 'especialidade_avt', children: [...links(['Artes Manuais', 'Atividades Comunitárias', 'Atividades Espirituais']), ...['Atividades Recreativas', 'Estudos da Natureza', 'Habilidades Domésticas'].map(title => ({ title, slug: title.replaceAll(' ', '_') + '_(aventureiros)' }))] },
   ] },
   { title: 'Categorias', items: [
     ['Acampamento', 'acampamento'], ['Camporis', 'campori'], ['Cerimônias', 'cerimonias'], ['Civismo', 'civismo'], ['Hinos', 'hinos'], ['Histórico', 'historico'], ['Ideais', 'ideais'], ['Liderança', 'lideranca'], ['Nós e Amarras', 'noseamarras'], ['Ordem Unida', 'ordemunida'], ['Pessoas', 'pessoas'], ['Uniformes', 'uniforme'],
