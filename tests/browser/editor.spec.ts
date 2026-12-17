@@ -312,6 +312,10 @@ test("the editor saves one card of each template type and repeatable positions",
   await expect(selector.locator('option[value="pathfinder_honor"]')).toHaveCount(1);
   await selector.selectOption("pathfinder_honor");
   await add.click();
+  const adventurerOrigin = adventurer.getByLabel("Instituição de origem");
+  await expect(adventurerOrigin).toHaveValue("");
+  await expect(adventurerOrigin.locator("option")).toHaveText(await origin.locator("option").allTextContents());
+  await adventurerOrigin.selectOption("Divisão Sul-Americana");
   await origin.selectOption("Divisão Sul do Pacífico");
   await pathfinder.getByLabel("Área").selectOption("AA");
   await pathfinder.getByLabel("Nível").selectOption("3");
@@ -321,7 +325,7 @@ test("the editor saves one card of each template type and repeatable positions",
   await expect(page).toHaveURL(/\/Teste\/$/);
   expect(writes.find(write => write.path.endsWith("/pages/Teste"))?.body.templates).toMatchObject([
     { template: "person", meta: { birth_date: "1827-11-26", positions: [{ title: "Cargo A" }, { title: "Cargo B" }] } },
-    { template: "adventurer_honor", meta: { is_obsolete: true, area_code: "AM", code: 5 } },
+    { template: "adventurer_honor", meta: { is_obsolete: true, area_code: "AM", code: 5, origin_institution: "Divisão Sul-Americana" } },
     { template: "pathfinder_honor", meta: { origin_institution: "Divisão Sul do Pacífico" } },
   ]);
 });
