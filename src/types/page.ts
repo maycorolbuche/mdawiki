@@ -32,3 +32,10 @@ export interface Snapshot {
 
 
 
+
+export interface DisambiguationGroup {
+  name: string;
+  slug: string;
+  pages: { slug: string; title: string }[];
+}
+
