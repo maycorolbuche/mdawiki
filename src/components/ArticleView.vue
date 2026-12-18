@@ -17,9 +17,10 @@ import {
   userRole,
   type SessionClient,
 } from "../services/session";
+import DisambiguationContent from "./DisambiguationContent.vue";
 import ArticleComments from "./ArticleComments.vue";
 import PageRelations from "./PageRelations.vue";
-import type { MissingPage, Page, Snapshot } from "../types/page";
+import type { DisambiguationGroup, MissingPage, Page, Snapshot } from "../types/page";
 
 const route = useRoute();
 const router = useRouter();
@@ -32,6 +33,7 @@ const page = ref<Page | null>(
 const loading = ref(false);
 const rebuilding = ref(false);
 const rebuildError = ref("");
+const disambiguation = ref<DisambiguationGroup | null>(null);
 const missing = ref<MissingPage | null>(null);
 const relations = computed(() => page.value ?? missing.value);
 const failed = ref(false);
@@ -142,6 +144,21 @@ async function refresh() {
   loading.value = true;
   failed.value = false;
   missing.value = null;
+  disambiguation.value = null;
+  const isCurrent = () =>
+    controller === request && requestedUser === session.state.user?.ID;
+  async function loadDisambiguation(target: string) {
+    try {
+      const group: DisambiguationGroup = await session.request(
+        "/disambiguations/" + encodeURIComponent(target), "GET", undefined, 5000,
+      );
+      if (isCurrent() && typeof group?.name === "string" && Array.isArray(group.pages)) {
+        disambiguation.value = group;
+      }
+    } catch {
+      // Keep the ordinary article or missing-page view if the group is unavailable.
+    }
+  }
   const timeout = setTimeout(() => request.abort(new Error("timeout")), 15000);
   try {
     if (!snapshot.apiBaseUrl) throw new Error("API not configured");
@@ -180,6 +197,14 @@ async function refresh() {
       )
         return;
     }
+    if (!value.redirect_slug) {
+      const body = document.createElement("template");
+      body.innerHTML = value.html || "";
+      if (!body.content.textContent?.trim() && !body.content.querySelector("img, iframe, video, audio, hr")) {
+        await loadDisambiguation(value.slug);
+        if (!isCurrent()) return;
+      }
+    }
     if (
       !value.read_only &&
       value.is_public !== false &&
@@ -205,7 +230,8 @@ async function refresh() {
         title: requestedSlug.replace(/[-_]+/g, " "),
         mentions: [],
       };
-      updateMetadata(null);
+      if (error.status === 404) await loadDisambiguation(requestedSlug);
+      if (isCurrent()) updateMetadata(null);
     } else {
       failed.value = true;
     }
@@ -263,6 +289,7 @@ watch(slug, () => {
   }
   rebuildError.value = "";
   topicsExpanded.value = false;
+  disambiguation.value = null;
   page.value = snapshot.page?.slug === slug.value ? snapshot.page : null;
   missing.value = null;
   failed.value = false;
@@ -355,7 +382,7 @@ function followArticleLink(event: MouseEvent) {
           class="article-action"
           :to="articlePath + 'editar'"
           ><i class="bi bi-pencil-fill" aria-hidden="true"></i>
-          {{ page ? "Editar Página" : "Criar Página" }}</RouterLink
+          {{ page || disambiguation ? "Editar Página" : "Criar Página" }}</RouterLink
         >
         <RouterLink
           v-if="page && !page.read_only"
@@ -388,7 +415,11 @@ function followArticleLink(event: MouseEvent) {
             Tentar novamente
           </button>
         </div>
-        <template v-if="page">
+        <template v-if="disambiguation">
+          <h1>{{ page?.title ?? disambiguation.name }}</h1>
+          <DisambiguationContent :group="disambiguation" />
+        </template>
+        <template v-else-if="page">
           <h1 :class="{ 'has-study-material': studyMaterial }">
             {{ page.title }}
           </h1>
