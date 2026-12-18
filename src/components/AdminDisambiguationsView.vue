@@ -14,6 +14,7 @@ const terms = ref('')
 const busy = ref(false)
 const error = ref('')
 const success = ref('')
+const selected = ref<Group>()
 
 function edit(group?: Group) {
   id.value = group?.id ?? null
@@ -55,6 +56,25 @@ async function save() {
   }
 }
 
+async function remove() {
+  const group = selected.value
+  if (!group || busy.value) return
+  busy.value = true
+  error.value = ''
+  success.value = ''
+  try {
+    await api.request(endpoint, 'POST', { action: 'delete', id: group.id })
+    groups.value = groups.value.filter(item => String(item.id) !== String(group.id))
+    if (String(id.value) === String(group.id)) edit()
+    selected.value = undefined
+    success.value = 'Desambiguação excluída.'
+  } catch (failure) {
+    error.value = (failure as Error).message
+  } finally {
+    busy.value = false
+  }
+}
+
 onMounted(load)
 </script>
 
@@ -85,6 +105,11 @@ onMounted(load)
   </ValidatedForm>
   <p v-if="busy" role="status">Processando…</p>
   <p v-else-if="!groups.length && !error">Nenhuma desambiguação cadastrada.</p>
+  <div v-if="selected" class="alert alert-warning" role="region" aria-label="Confirmar exclusão">
+    <p>Excluir a desambiguação <strong>{{ selected.name }}</strong>? Os artigos vinculados serão preservados.</p>
+    <button type="button" class="btn btn-danger me-2" :disabled="busy" @click="remove">Confirmar exclusão</button>
+    <button type="button" class="btn btn-outline-secondary" :disabled="busy" @click="selected = undefined">Cancelar</button>
+  </div>
   <div v-if="groups.length" class="table-responsive">
     <table class="table align-middle">
       <thead><tr><th scope="col">Nome</th><th scope="col">Termos</th><th scope="col">Ações</th></tr></thead>
@@ -92,7 +117,10 @@ onMounted(load)
         <tr v-for="group in groups" :key="group.id">
           <td><RouterLink :to="'/d/' + encodeURIComponent(group.slug)">{{ group.name }}</RouterLink></td>
           <td>{{ group.terms.join(', ') }}</td>
-          <td><button class="btn btn-sm btn-outline-primary" type="button" :disabled="busy" @click="edit(group)">Editar</button></td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary me-2" type="button" :disabled="busy" @click="edit(group)">Editar</button>
+            <button class="btn btn-sm btn-outline-danger" type="button" :disabled="busy" @click="selected = group">Excluir</button>
+          </td>
         </tr>
       </tbody>
     </table>
