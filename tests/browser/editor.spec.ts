@@ -436,3 +436,43 @@ test("the editor hides AI when unavailable even for an admin", async ({ page }) 
   await expect(page.getByLabel("Código Markdown")).toBeVisible();
   await expect(page.getByRole("button", { name: "Sugerir com IA" })).toHaveCount(0);
 });
+
+for (const state of ["missing", "blank", "published"] as const) {
+  test(`article with a namesake disambiguation and ${state} content`, async ({ page }) => {
+    await setup(page, { title: "Natação", source: "", exists: state !== "missing" });
+    let groupRequests = 0;
+    await page.route("http://127.0.0.1:8080/**", (route) => {
+      const path = decodeURIComponent(new URL(route.request().url()).pathname);
+      if (path === "/v1/disambiguations/Natação") {
+        groupRequests++;
+        return route.fulfill({ headers, json: { data: {
+          name: "Natação", slug: "Natação",
+          pages: [{ slug: "Especialidade-de-Natação", title: "Especialidade de Natação" }],
+        } } });
+      }
+      if (!["/v1/pages/Natação", "/v1/view/Natação"].includes(path)) return route.fallback();
+      if (state === "missing") {
+        return route.fulfill({ status: 404, headers, json: { error: { code: "not_found" } } });
+      }
+      return route.fulfill({ headers, json: { data: {
+        id: "natacao", slug: "Natação", title: "Natação", description: "",
+        html: state === "blank" ? "<p>&nbsp;<br></p>" : "<p>Conteúdo próprio da Natação.</p>",
+        canonical_url: "https://mda.wiki.br/Nata%C3%A7%C3%A3o/",
+      } } });
+    });
+
+    await page.goto("/Nata%C3%A7%C3%A3o/");
+    if (state === "published") {
+      await expect(page.getByText("Conteúdo próprio da Natação.")).toBeVisible();
+      expect(groupRequests).toBe(0);
+    } else {
+      await expect(page.getByRole("link", { name: "Especialidade de Natação" })).toBeVisible();
+      await expect(page).toHaveURL(/\/Nata%C3%A7%C3%A3o\/$/);
+    }
+
+    await page.getByRole("link", { name: "Editar Página" }).click();
+    await expect(page).toHaveURL(/\/Nata%C3%A7%C3%A3o\/editar$/);
+    await expect(page.getByLabel("Código Markdown")).toBeVisible();
+    await expect(page.getByLabel("Código Markdown")).toHaveText("");
+  });
+}
