@@ -1610,3 +1610,25 @@ test.describe("Horário local dos comentários", () => {
     await expect(comments.getByText("Minha resposta")).toBeVisible();
   });
 });
+
+test("administrators can confirm deletion of a disambiguation", async ({ page }) => {
+  const deletions: unknown[] = [];
+  await mock(page, (path, method, data) => {
+    if (path !== "/admin/disambiguations") return {};
+    if (method === "GET") return [{ id: 7, name: "Líder", slug: "Líder", terms: ["LD1"] }];
+    deletions.push(data);
+    return { deleted: true };
+  }, true, { ...user, NIVEL: 5 });
+  await page.goto("/a/disambiguations/");
+  const row = page.getByRole("row").filter({ hasText: "Líder" });
+  await row.getByRole("button", { name: "Excluir", exact: true }).click();
+  const confirmation = page.getByRole("region", { name: "Confirmar exclusão" });
+  await confirmation.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(row).toBeVisible();
+  expect(deletions).toEqual([]);
+  await row.getByRole("button", { name: "Excluir", exact: true }).click();
+  await confirmation.getByRole("button", { name: "Confirmar exclusão" }).click();
+  await expect(row).toHaveCount(0);
+  await expect(page.getByText("Desambiguação excluída.")).toBeVisible();
+  expect(deletions).toEqual([{ action: "delete", id: 7 }]);
+});
